@@ -3,6 +3,7 @@ import { CheckCircle, Flag, PlusCircle, Lock } from 'lucide-react';
 import { useStore } from '../../store/useStore';
 import { closeFinancePeriod } from '../../lib/db';
 import { formatDate, formatCurrency } from '../../utils/helpers';
+import { SearchableSelect } from '../../components/shared/SearchableSelect';
 
 export default function Reconciliation() {
   const { currentUser, requests, sites, reconciliationEntries, setRequestRecon, updateReconEntry, createReconEntry } = useStore();
@@ -131,13 +132,13 @@ export default function Reconciliation() {
         <form onSubmit={logDebit} className="card p-5 space-y-3">
           <h2 className="font-black text-slate-900 flex items-center gap-2"><PlusCircle size={16} className="text-brand-600" />Log unlinked debit</h2>
           <p className="text-xs text-slate-500">A debit that left the account with no originating work order — files as an exception.</p>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="form-group"><label className="label">Date</label><input name="date" type="date" className="input" required /></div>
             <div className="form-group"><label className="label">Reference</label><input name="ref" className="input" required /></div>
             <div className="form-group"><label className="label">Payee</label><input name="payee" className="input" required /></div>
             <div className="form-group"><label className="label">Amount (₦)</label><input name="amount" type="number" min={1} className="input" required /></div>
           </div>
-          <div className="form-group"><label className="label">Facility</label><select name="site" className="select"><option value="">Unallocated</option>{sites.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select></div>
+          <div className="form-group"><label className="label">Facility</label><SearchableSelect name="site" className="select"><option value="">Unallocated</option>{sites.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</SearchableSelect></div>
           <div className="form-group"><label className="label">Note</label><input name="note" className="input" placeholder="Context for the exception" /></div>
           <button className="btn-primary w-full">Log exception</button>
         </form>

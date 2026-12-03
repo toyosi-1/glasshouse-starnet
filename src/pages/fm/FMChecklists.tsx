@@ -125,6 +125,10 @@ export default function FMChecklists({ roleFilter }: { roleFilter?: 'fm' | 'tech
   if (section === 'walk') {
     return (
       <div className="space-y-5">
+        <div className="dash-header">
+          <h1>Daily checklists</h1>
+          <p>Site walk and daily checklist submissions</p>
+        </div>
         <SectionTabs tabs={tabs} section={section} onChange={setSection} />
         <FMDailyWalk embedded />
       </div>
@@ -141,6 +145,10 @@ export default function FMChecklists({ roleFilter }: { roleFilter?: 'fm' | 'tech
 
   return (
     <div className="space-y-5">
+      <div className="dash-header">
+        <h1>Daily checklists</h1>
+        <p>Site walk and daily checklist submissions</p>
+      </div>
       <SectionTabs tabs={tabs} section={section} onChange={setSection} />
 
       <div className="space-y-4">

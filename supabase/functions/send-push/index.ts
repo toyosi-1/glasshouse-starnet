@@ -26,7 +26,7 @@ Deno.serve(async (request) => {
   const { data: subs } = await admin.from('push_subscriptions').select('id, endpoint, p256dh, auth').eq('profile_id', profileId);
   if (!subs?.length) return new Response(JSON.stringify({ sent: 0 }), { headers: { 'Content-Type': 'application/json' } });
 
-  const payload = JSON.stringify({ title: body.title ?? 'Propel Works', body: body.body ?? '', link: body.link ?? '/' });
+  const payload = JSON.stringify({ title: body.title ?? 'Glasshouse', body: body.body ?? '', link: body.link ?? '/' });
   const dead: string[] = [];
 
   await Promise.all(subs.map(async (sub) => {

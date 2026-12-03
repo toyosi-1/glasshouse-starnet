@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="ghBg" x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#12A877"/>
+      <stop offset="1" stop-color="#07563C"/>
+    </linearGradient>
+    <linearGradient id="ghGlass" x1="32" y1="12" x2="32" y2="50" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".28"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity=".06"/>
+    </linearGradient>
+    <linearGradient id="ghLeaf" x1="32" y1="32" x2="32" y2="49" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#A7F3D0"/>
+      <stop offset="1" stop-color="#34D399"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="64" height="64" rx="15" fill="url(#ghBg)"/>
+  <rect x="1" y="1" width="62" height="62" rx="14" fill="none" stroke="#ffffff" stroke-opacity=".14"/>
+
+  <!-- glasshouse body -->
+  <path d="M32 10.5 L50.5 22.5 V51 H13.5 V22.5 Z" fill="url(#ghGlass)" stroke="#EAFBF3" stroke-width="2.6" stroke-linejoin="round"/>
+  <!-- ridge + panes -->
+  <path d="M32 10.5 V19.5" stroke="#EAFBF3" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M23.25 26.6 V51 M40.75 26.6 V51" stroke="#EAFBF3" stroke-width="1.6" stroke-opacity=".85"/>
+  <path d="M13.5 34.5 H50.5" stroke="#EAFBF3" stroke-width="1.6" stroke-opacity=".85"/>
+  <!-- roof shine -->
+  <path d="M21 20.5 L29.5 13.8" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-opacity=".55"/>
+
+  <!-- sprout -->
+  <path d="M32 50 V42.5" stroke="url(#ghLeaf)" stroke-width="2.6" stroke-linecap="round"/>
+  <path d="M32 44.5 C31.8 38.6 28.2 35 22.5 34.6 C23.6 40.4 27.2 43.6 32 44.5 Z" fill="url(#ghLeaf)"/>
+  <path d="M32 44.5 C32.2 38.6 35.8 35 41.5 34.6 C40.4 40.4 36.8 43.6 32 44.5 Z" fill="url(#ghLeaf)" fill-opacity=".88"/>
+</svg>

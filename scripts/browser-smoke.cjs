@@ -12,7 +12,9 @@ const puppeteer = require('puppeteer');
   page.on('console', msg => { if (msg.type() === 'error') errors.push(msg.text()); });
 
   async function demoLoginAs(roleLabel) {
+    await page.evaluate(() => sessionStorage.removeItem('glasshouse-demo-user')).catch(() => {});
     await page.goto('http://localhost:5173/login', { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => Array.from(document.querySelectorAll('button')).some(b => b.textContent?.trim() === 'Demo Access'), { timeout: 60000 });
     await page.evaluate(() => {
       const demoTab = Array.from(document.querySelectorAll('button')).find(b => b.textContent?.trim() === 'Demo Access');
       if (demoTab) demoTab.click();
@@ -31,12 +33,15 @@ const puppeteer = require('puppeteer');
       const link = Array.from(document.querySelectorAll('a, button')).find(el => el.textContent?.toLowerCase().includes(text.toLowerCase()));
       if (link) link.click();
     }, label);
-    await new Promise(resolve => setTimeout(resolve, 600));
+    await page.waitForFunction(p => window.location.pathname === p, { timeout: 5000 }).catch(() => {});
     const current = await page.evaluate(() => window.location.pathname);
-    if (current === pathMap[label]) return;
-    // fallback: click by href
-    const fallback = await page.$eval(`a[href="${pathMap[label]}"]`, el => { el.click(); return true; }).catch(() => false);
-    if (fallback) await new Promise(resolve => setTimeout(resolve, 600));
+    if (current !== pathMap[label]) {
+      // fallback: click by href
+      const fallback = await page.$eval(`a[href="${pathMap[label]}"]`, el => { el.click(); return true; }).catch(() => false);
+      if (fallback) await page.waitForFunction(p => window.location.pathname === p, { timeout: 5000 }, pathMap[label]).catch(() => {});
+    }
+    await page.waitForSelector('h1', { timeout: 8000 }).catch(() => {});
+    await new Promise(resolve => setTimeout(resolve, 600));
   }
 
   const checks = [];
@@ -44,7 +49,7 @@ const puppeteer = require('puppeteer');
   await demoLoginAs('Facility Manager');
   await clickNav('Facility Info');
   const fmText = (await page.evaluate(() => document.body.innerText)).toLowerCase();
-  checks.push({ name: 'FM facility info', ok: fmText.includes('my facility') });
+  checks.push({ name: 'FM facility info', ok: fmText.includes('edit facility information') });
 
   await demoLoginAs('Admin');
   await clickNav('Facilities');
@@ -54,7 +59,7 @@ const puppeteer = require('puppeteer');
   await demoLoginAs('Procurement');
   await clickNav('Onboarding');
   const procText = (await page.evaluate(() => document.body.innerText)).toLowerCase();
-  checks.push({ name: 'Vendor onboarding', ok: procText.includes('vendor onboarding') });
+  checks.push({ name: 'Vendor onboarding', ok: procText.includes('vendor register') });
 
   await demoLoginAs('Supervisor');
   await clickNav('Checklist Builder');

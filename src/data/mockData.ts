@@ -1,6 +1,6 @@
 import type {
   User, Site, Vendor, Asset, MaintenanceRequest, Checklist,
-  TreasuryEntry, AuditEntry
+  TreasuryEntry, AuditEntry, FaultReport
 } from '../types';
 
 const DEFAULT_SITE_EXTRA = {
@@ -18,6 +18,7 @@ export const MOCK_USERS: User[] = [
   { id: 'u6', name: 'Ngozi Okonkwo', email: 'ngozi@facilityops.com', role: 'admin', department: 'Administration', avatar: 'NO', phone: '', trade: '' },
   { id: 'u7', name: 'Segun Ade', email: 'segun@facilityops.com', role: 'technician', department: 'Maintenance', siteId: 's1', avatar: 'SA', phone: '+234 809 876 5432', trade: 'Electrical' },
   { id: 'u8', name: 'Kunle Balogun', email: 'kunle@facilityops.com', role: 'technician', department: 'Maintenance', siteId: 's1', avatar: 'KB', phone: '+234 809 876 5433', trade: 'HVAC' },
+  { id: 'u9', name: 'Femi Adesanya', email: 'femi@facilityops.com', role: 'ict_admin', department: 'ICT', avatar: 'FA', phone: '', trade: '' },
 ];
 
 export const MOCK_SITES: Site[] = [
@@ -307,4 +308,44 @@ export const MOCK_TREASURY: TreasuryEntry[] = [
   { id: 'tr3', description: 'Event space rental — conference room', source: 'Sterling Corp Ltd', amount: 200000, type: 'inflow', date: daysAgo(15), recordedBy: 'Tunde Fashola' },
   { id: 'tr4', description: 'Parking levy income — monthly', source: 'Staff Parking', amount: 120000, type: 'inflow', date: daysAgo(3), recordedBy: 'Tunde Fashola' },
   { id: 'tr5', description: 'Annual facility insurance premium', source: 'AIICO Insurance', amount: 1200000, type: 'outflow', date: daysAgo(20), recordedBy: 'Ngozi Okonkwo' },
+];
+
+export const MOCK_FAULTS: FaultReport[] = [
+  {
+    id: 'f1', faultNumber: 'FLT-00001', siteId: 's1', title: 'AC unit leaking in server room',
+    description: 'Water dripping from the split unit onto the rack below. Needs urgent attention before equipment damage.',
+    category: 'HVAC', floor: '2nd floor', location: 'Server room', assetId: 'a2', assetName: 'Carrier 15-Ton Chiller Unit',
+    priority: 'critical', status: 'in_progress', reportedBy: 'u7', reportedByName: 'Segun Ade',
+    assignedTo: 'u8', createdAt: daysAgo(1), updatedAt: daysAgo(1),
+  },
+  {
+    id: 'f2', faultNumber: 'FLT-00002', siteId: 's1', title: 'Lobby lighting flickering',
+    description: 'Three panels in the main lobby flicker intermittently, especially in the morning.',
+    category: 'Electrical', floor: 'Ground floor', location: 'Main lobby',
+    priority: 'low', status: 'open', reportedBy: 'u1', reportedByName: 'Amara Osei',
+    createdAt: daysAgo(2), updatedAt: daysAgo(2),
+  },
+  {
+    id: 'f3', faultNumber: 'FLT-00003', siteId: 's1', title: 'Fire exit door closer broken',
+    description: 'The hydraulic closer on the east stairwell fire exit does not pull the door fully shut.',
+    category: 'Safety', floor: '3rd floor', location: 'East stairwell',
+    priority: 'high', status: 'open', reportedBy: 'u1', reportedByName: 'Amara Osei',
+    createdAt: daysAgo(3), updatedAt: daysAgo(3),
+  },
+  {
+    id: 'f4', faultNumber: 'FLT-00004', siteId: 's2', title: 'Borehole pump tripping breaker',
+    description: 'Pump motor draws too much current and trips after ~10 minutes. Electrician suspects worn bearings.',
+    category: 'Plumbing', location: 'Plant room', assetId: 'a3', assetName: 'Schneider UPS 80KVA',
+    priority: 'high', status: 'resolved', reportedBy: 'u2', reportedByName: 'Kwame Mensah',
+    resolutionNote: 'Bearings replaced and breaker reset. Monitoring for a week.',
+    resolvedAt: daysAgo(4), createdAt: daysAgo(6), updatedAt: daysAgo(4),
+  },
+  {
+    id: 'f5', faultNumber: 'FLT-00005', siteId: 's1', title: 'Generator fuel gauge stuck',
+    description: 'Day-tank gauge reads full even after a long run. Verified physically that tank is ~40%.',
+    category: 'Mechanical', location: 'Generator house', assetId: 'a1', assetName: 'Perkins 500KVA Generator',
+    priority: 'medium', status: 'on_hold', reportedBy: 'u7', reportedByName: 'Segun Ade',
+    resolutionNote: 'Awaiting replacement float sensor from vendor.',
+    createdAt: daysAgo(8), updatedAt: daysAgo(2),
+  },
 ];
