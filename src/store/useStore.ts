@@ -2,33 +2,35 @@ import { create } from 'zustand';
 import type {
   User, Site, Vendor, Asset, MaintenanceRequest,
   Checklist, TreasuryEntry, RequestStatus, TaxType, Priority,
-  PPMSchedule, Incident, PettyCashEntry, SupportTicket, Tenant, JobCompletion, ChecklistTemplate, ReconciliationEntry, FacilityVendorSLA, ServiceChargeInvoice, FinAccount, FinJournalEntry, FinJournalLine, FinContact, FinItem, FinDocument, FinBudget, FinActivity, FinRecurring
+  PPMSchedule, Incident, PettyCashEntry, SupportTicket, FaultReport, Tenant, JobCompletion, ChecklistTemplate, ReconciliationEntry, FacilityVendorSLA, ServiceChargeInvoice, VendorFieldDef, FinAccount, FinJournalEntry, FinJournalLine, FinContact, FinItem, FinDocument, FinBudget, FinActivity, FinRecurring, BankStatement, BankStatementLine
 } from '../types';
 import {
   MOCK_USERS, MOCK_SITES, MOCK_VENDORS, MOCK_ASSETS,
-  MOCK_REQUESTS, MOCK_CHECKLISTS, MOCK_TREASURY
+  MOCK_REQUESTS, MOCK_CHECKLISTS, MOCK_TREASURY, MOCK_FAULTS
 } from '../data/mockData';
 import {
   fetchUsers, fetchSites, fetchVendors, fetchAssets, createAsset as createAssetRow, updateAsset as updateAssetRow,
   subscribeRequests, subscribeChecklists, subscribeTreasury,
-  subscribePPMSchedules, subscribeIncidents, subscribePettyCash, subscribeSupportTickets,
+  subscribePPMSchedules, subscribeIncidents, subscribePettyCash, subscribeSupportTickets, subscribeFaultReports,
   subscribeTenants, subscribeJobCompletions, subscribeChecklistTemplates, subscribeReconciliation, subscribeFacilityVendorSLAs,
   subscribeProfiles, subscribeSites, subscribeVendors, subscribeAssets,
   createReconciliationEntry, updateReconciliationEntry,
-  createRequestInDB, updateRequestInDB, deleteRequestInDB, updateSiteInDB, upsertSiteInDB,
+  createRequestInDB, updateRequestInDB, deleteRequestInDB, updateSiteInDB, upsertSiteInDB, ensureRequestPO,
   updateChecklistInDB, addTreasuryEntryInDB, uploadFile,
-  createPPMSchedule, updatePPMSchedule, createIncident, updateIncident,
-  createPettyCashEntry, updatePettyCashEntry, createSupportTicket, updateSupportTicket,
-  createTenant, updateTenant, createJobCompletion, createChecklistTemplate, updateChecklistTemplate, subscribeServiceChargeInvoices, createServiceChargeInvoice as createServiceChargeInvoiceDb,
+  createPPMSchedule, updatePPMSchedule, deletePPMSchedule as deletePPMScheduleRow, createIncident, updateIncident,
+  createPettyCashEntry, updatePettyCashEntry, createSupportTicket, updateSupportTicket, createFaultReport, updateFaultReport,
+  createTenant, updateTenant, deleteTenant, createJobCompletion, createChecklistTemplate, updateChecklistTemplate, subscribeServiceChargeInvoices, createServiceChargeInvoice as createServiceChargeInvoiceDb,
   upsertVendor, createFacilityVendorSLA, updateFacilityVendorSLA, deleteFacilityVendorSLA,
+  fetchVendorFieldDefs, upsertVendorFieldDef, subscribeVendorFieldDefs,
   assignTechnician as assignTechnicianDb, acknowledgeHandover, markWorkCompleted,
   subscribeFinAccounts, subscribeFinJournal, subscribeFinContacts, subscribeFinItems,
   subscribeFinDocuments, subscribeFinBudgets, subscribeFinActivity, subscribeFinRecurring, runRecurringNow,
+  subscribeBankStatements, subscribeBankStatementLines, notifyStaleFinanceApprovals,
 } from '../lib/db';
 import { supabase } from '../lib/supabase';
 import { isChecklistMissed } from '../lib/checklists';
 import { recordFacilityPayment } from '../lib/facilityFinance';
-import { titleCase, sentenceCase, normalizeFloor } from '../utils/helpers';
+import { titleCase, sentenceCase, normalizeFloor, getUserSiteIds, resolveActiveSiteId } from '../utils/helpers';
 
 type RequestDraft = Partial<MaintenanceRequest> & {
   attachmentFiles?: Array<{ file: File; originalSize: number; compressedSize: number }>;
@@ -39,6 +41,7 @@ interface AppState {
   users: User[];
   sites: Site[];
   vendors: Vendor[];
+  vendorFieldDefs: VendorFieldDef[];
   assets: Asset[];
   requests: MaintenanceRequest[];
   checklists: Checklist[];
@@ -47,6 +50,7 @@ interface AppState {
   incidents: Incident[];
   pettyCash: PettyCashEntry[];
   supportTickets: SupportTicket[];
+  faultReports: FaultReport[];
   tenants: Tenant[];
   serviceChargeInvoices: ServiceChargeInvoice[];
   finAccounts: FinAccount[];
@@ -58,6 +62,8 @@ interface AppState {
   finBudgets: FinBudget[];
   finRecurring: FinRecurring[];
   finActivity: FinActivity[];
+  bankStatements: BankStatement[];
+  bankStatementLines: BankStatementLine[];
   jobCompletions: JobCompletion[];
   checklistTemplates: ChecklistTemplate[];
   reconciliationEntries: ReconciliationEntry[];
@@ -106,6 +112,7 @@ interface AppState {
 
   createPPMSchedule: (data: Partial<PPMSchedule>) => Promise<void>;
   updatePPMSchedule: (id: string, data: Partial<PPMSchedule>) => Promise<void>;
+  deletePPMSchedule: (id: string) => Promise<void>;
 
   createAsset: (data: Partial<Asset>) => Promise<void>;
   updateAsset: (id: string, data: Partial<Asset>) => Promise<void>;
@@ -116,10 +123,13 @@ interface AppState {
   createPettyCashEntry: (data: Partial<PettyCashEntry>) => Promise<void>;
   updatePettyCashEntry: (id: string, data: Partial<PettyCashEntry>) => Promise<void>;
 
+  createFault: (data: Partial<FaultReport>) => Promise<FaultReport | undefined>;
+  updateFault: (id: string, data: Partial<FaultReport>) => Promise<void>;
   createSupportTicket: (data: Partial<SupportTicket>) => Promise<void>;
   updateSupportTicket: (id: string, data: Partial<SupportTicket>) => Promise<void>;
 
   upsertVendor: (vendor: Partial<Vendor>) => Promise<void>;
+  upsertVendorFieldDef: (def: Partial<VendorFieldDef> & { label: string }) => Promise<void>;
 
   createFacilityVendorSLA: (data: Partial<FacilityVendorSLA>) => Promise<void>;
   updateFacilityVendorSLA: (id: string, data: Partial<FacilityVendorSLA>) => Promise<void>;
@@ -128,6 +138,7 @@ interface AppState {
   createTenant: (data: Partial<Tenant>) => Promise<void>;
   issueServiceCharge: (inv: { tenantId: string; siteId: string; amount: number; periodLabel: string; dueDate?: string }) => Promise<void>;
   updateTenant: (id: string, data: Partial<Tenant>) => Promise<void>;
+  deleteTenant: (id: string) => Promise<void>;
 
   createJobCompletion: (data: Partial<JobCompletion>) => Promise<void>;
 
@@ -155,7 +166,11 @@ const DEMO_MODE = import.meta.env.DEV && import.meta.env.VITE_ENABLE_DEMO_MODE =
 /** Surfaces a user-visible error when a database write fails after an optimistic UI update. */
 export function reportSaveError(error: unknown) {
   console.error('[persist] save failed:', error);
-  useStore.setState({ saveError: 'A change could not be saved — check your connection and try again. If it persists, reload the page.' });
+  const detail = error instanceof Error && error.message ? error.message : '';
+  const msg = /row-level security|permission denied/i.test(detail)
+    ? 'This account does not have permission for that change.'
+    : detail || 'check your connection and try again. If it persists, reload the page.';
+  useStore.setState({ saveError: `A change could not be saved — ${msg.slice(0, 200)}` });
 }
 
 function genId() {
@@ -175,6 +190,7 @@ let _unsubPPM: (() => void) | null = null;
 let _unsubIncidents: (() => void) | null = null;
 let _unsubPettyCash: (() => void) | null = null;
 let _unsubTickets: (() => void) | null = null;
+let _unsubFaults: (() => void) | null = null;
 let _unsubTenants: (() => void) | null = null;
 let _unsubJobCompletions: (() => void) | null = null;
 let _unsubChecklistTemplates: (() => void) | null = null;
@@ -183,6 +199,7 @@ let _unsubFacilityVendorSLAs: (() => void) | null = null;
 let _unsubProfiles: (() => void) | null = null;
 let _unsubSites: (() => void) | null = null;
 let _unsubVendors: (() => void) | null = null;
+let _unsubVendorFieldDefs: (() => void) | null = null;
 let _unsubAssets: (() => void) | null = null;
 
 export const useStore = create<AppState>((set, get) => ({
@@ -192,6 +209,7 @@ export const useStore = create<AppState>((set, get) => ({
   users: DEMO_MODE ? MOCK_USERS : [],
   sites: DEMO_MODE ? MOCK_SITES : [],
   vendors: DEMO_MODE ? MOCK_VENDORS : [],
+  vendorFieldDefs: [],
   assets: DEMO_MODE ? MOCK_ASSETS : [],
   requests: DEMO_MODE ? MOCK_REQUESTS : [],
   checklists: DEMO_MODE ? MOCK_CHECKLISTS : [],
@@ -200,6 +218,7 @@ export const useStore = create<AppState>((set, get) => ({
   incidents: [],
   pettyCash: [],
   supportTickets: [],
+  faultReports: DEMO_MODE ? MOCK_FAULTS : [],
   tenants: [],
   serviceChargeInvoices: [],
   finAccounts: [],
@@ -211,6 +230,8 @@ export const useStore = create<AppState>((set, get) => ({
   finBudgets: [],
   finRecurring: [],
   finActivity: [],
+  bankStatements: [],
+  bankStatementLines: [],
   jobCompletions: [],
   checklistTemplates: [],
   reconciliationEntries: [],
@@ -223,14 +244,16 @@ export const useStore = create<AppState>((set, get) => ({
 
   initSupabase: async (profileId?: string) => {
     try {
-      const [users, sites, vendors, assets] = await Promise.all([
+      const [users, sites, vendors, assets, vendorFieldDefs] = await Promise.all([
         fetchUsers(),
         fetchSites(),
         fetchVendors(),
         fetchAssets(),
+        fetchVendorFieldDefs(),
       ]);
 
-      set({ users, sites, vendors, assets });
+      if (profileId && get().currentUser?.id !== profileId) return;
+      set({ users, sites, vendors, assets, vendorFieldDefs });
       if (profileId) get().login(profileId);
 
       if (_unsubRequests) _unsubRequests();
@@ -254,6 +277,9 @@ export const useStore = create<AppState>((set, get) => ({
       if (_unsubTickets) _unsubTickets();
       _unsubTickets = subscribeSupportTickets(supportTickets => set({ supportTickets }));
 
+      if (_unsubFaults) _unsubFaults();
+      _unsubFaults = subscribeFaultReports(faultReports => set({ faultReports }));
+
       if (_unsubTenants) _unsubTenants();
       _unsubTenants = subscribeTenants(tenants => set({ tenants }));
       subscribeServiceChargeInvoices(serviceChargeInvoices => set({ serviceChargeInvoices }));
@@ -265,7 +291,10 @@ export const useStore = create<AppState>((set, get) => ({
       subscribeFinBudgets(finBudgets => set({ finBudgets }));
       subscribeFinActivity(finActivity => set({ finActivity }));
       subscribeFinRecurring(finRecurring => set({ finRecurring }));
+      subscribeBankStatements(bankStatements => set({ bankStatements }));
+      subscribeBankStatementLines(bankStatementLines => set({ bankStatementLines }));
       runRecurringNow().catch(() => undefined); // lazy invoice generation — pg_cron also fires it daily
+      notifyStaleFinanceApprovals().catch(() => undefined); // escalate approvals pending >1 working day to admins
 
       if (_unsubJobCompletions) _unsubJobCompletions();
       _unsubJobCompletions = subscribeJobCompletions(jobCompletions => set({ jobCompletions }));
@@ -280,14 +309,16 @@ export const useStore = create<AppState>((set, get) => ({
       _unsubFacilityVendorSLAs = subscribeFacilityVendorSLAs(facilityVendorSLAs => set({ facilityVendorSLAs }));
 
       if (_unsubProfiles) _unsubProfiles();
-      _unsubProfiles = subscribeProfiles(users => set(state => ({
-        users,
-        currentUser: state.currentUser ? users.find(u => u.id === state.currentUser!.id) ?? state.currentUser : null,
-      })));
+      _unsubProfiles = subscribeProfiles(users => set(state => {
+        const profile = state.currentUser ? users.find(user => user.id === state.currentUser!.id && user.active !== false) ?? null : null;
+        return { users, currentUser: profile, activeSiteId: resolveActiveSiteId(profile, state.currentUser, state.activeSiteId, users) };
+      }));
       if (_unsubSites) _unsubSites();
       _unsubSites = subscribeSites(sites => set({ sites }));
       if (_unsubVendors) _unsubVendors();
       _unsubVendors = subscribeVendors(vendors => set({ vendors }));
+      if (_unsubVendorFieldDefs) _unsubVendorFieldDefs();
+      _unsubVendorFieldDefs = subscribeVendorFieldDefs(vendorFieldDefs => set({ vendorFieldDefs }));
       if (_unsubAssets) _unsubAssets();
       _unsubAssets = subscribeAssets(assets => set({ assets }));
 
@@ -301,7 +332,7 @@ export const useStore = create<AppState>((set, get) => ({
   login: (userId) => {
     const { users } = get();
     const user = users.find(u => u.id === userId) ?? null;
-    set({ currentUser: user, activeSiteId: user?.siteId ?? null });
+    set(state => ({ currentUser: user, activeSiteId: resolveActiveSiteId(user, state.currentUser, state.activeSiteId, users) }));
   },
 
   logout: () => {
@@ -324,7 +355,10 @@ export const useStore = create<AppState>((set, get) => ({
   },
 
   setActiveRequest: (id) => set({ activeRequestId: id }),
-  setActiveSiteId: (siteId) => set({ activeSiteId: siteId }),
+  setActiveSiteId: (siteId) => {
+    const { currentUser, users } = get();
+    if (getUserSiteIds(currentUser, users).includes(siteId)) set({ activeSiteId: siteId });
+  },
   setFinanceAdvanced: (on) => { localStorage.setItem('financeAdvanced', on ? '1' : '0'); set({ financeAdvanced: on }); },
 
   createRequest: async (data) => {
@@ -359,6 +393,8 @@ export const useStore = create<AppState>((set, get) => ({
       description: sentenceCase(data.description ?? ''),
       category: data.category ? titleCase(data.category) : undefined,
       budgetCategoryId: data.budgetCategoryId,
+      budgetLineItemId: data.budgetLineItemId,
+      isAdvanceRequest: data.isAdvanceRequest ?? false,
       internalNote: data.internalNote,
       location: data.location ? data.location.split('—').map(part => titleCase(part)).join('—') : undefined,
       slaAvailable: data.slaAvailable ?? false,
@@ -464,41 +500,13 @@ export const useStore = create<AppState>((set, get) => ({
   },
 
   generatePO: async (requestId, actorId) => {
-    const { users, requests, vendors } = get();
-    const actor = users.find(u => u.id === actorId);
-    const req = requests.find(r => r.id === requestId);
-    if (!actor || !req) return;
-    const vendor = vendors.find(v => v.id === req.vendorId);
-    const now = new Date().toISOString();
-    const { data: poNumData, error: poNumError } = await supabase.rpc('generate_po_number', {
-      p_site_id: req.siteId,
-      p_created_at: now,
-    });
-    if (poNumError) { reportSaveError(poNumError); return; }
-    const poNum = String(poNumData);
-    const po = {
-      id: genId(), poNumber: poNum, requestId,
-      vendorId: req.vendorId ?? '',
-      description: req.description,
-      amount: req.invoiceAmount ?? 0,
-      generatedBy: actor.name,
-      generatedAt: now,
-    };
-    const tatHours = Math.round((new Date(now).getTime() - new Date(req.updatedAt).getTime()) / 3600000);
-    const entry = {
-      id: genId(), requestId, userId: actor.id, userName: actor.name,
-      userRole: actor.role, department: actor.department,
-      action: `Purchase Order ${poNum} generated for ${vendor?.name ?? 'vendor'}. Amount: ₦${req.invoiceAmount?.toLocaleString()}`,
-      timestamp: now, tatHours,
-    };
-    set({
-      requests: requests.map(r => {
-        if (r.id !== requestId) return r;
-        const updated = { ...r, status: 'PO_GENERATED' as const, purchaseOrder: po, procurementHandledAt: now, supervisorReceivedAt: now, updatedAt: now, auditTrail: [...r.auditTrail, entry] };
-        updateRequestInDB(requestId, updated).catch(reportSaveError);
-        return updated;
-      }),
-    });
+    if (!get().users.some(user => user.id === actorId) || !get().requests.some(request => request.id === requestId)) return;
+    try {
+      const updated = await ensureRequestPO(requestId);
+      set(state => ({ requests: state.requests.map(request => request.id !== requestId || Date.parse(request.updatedAt) > Date.parse(updated.updatedAt) ? request : updated) }));
+    } catch (error) {
+      reportSaveError(error);
+    }
   },
 
   processPayment: (requestId, taxType, actorId) => {
@@ -660,8 +668,12 @@ export const useStore = create<AppState>((set, get) => ({
     await createPPMSchedule({ ...data, id: genId(), status: data.status ?? 'scheduled' });
   },
   updatePPMSchedule: async (id, data) => {
+    await updatePPMSchedule(id, data);
     set(state => ({ ppmSchedules: state.ppmSchedules.map(s => s.id === id ? { ...s, ...data, updatedAt: new Date().toISOString() } : s) }));
-    await updatePPMSchedule(id, data).catch(reportSaveError);
+  },
+  deletePPMSchedule: async (id) => {
+    await deletePPMScheduleRow(id);
+    set(state => ({ ppmSchedules: state.ppmSchedules.filter(schedule => schedule.id !== id) }));
   },
 
   createIncident: async (data) => {
@@ -705,6 +717,27 @@ export const useStore = create<AppState>((set, get) => ({
     await updateSupportTicket(id, data).catch(reportSaveError);
   },
 
+  createFault: async (data) => {
+    const { currentUser } = get();
+    if (!currentUser) return undefined;
+    const siteId = get().activeSiteId ?? currentUser.siteId;
+    const saved = await createFaultReport({
+      ...data,
+      siteId: data.siteId ?? siteId,
+      reportedBy: currentUser.id,
+      reportedByName: currentUser.name,
+      status: 'open',
+    });
+    set(state => ({ faultReports: [saved, ...state.faultReports.filter(f => f.id !== saved.id)] }));
+    return saved;
+  },
+  updateFault: async (id, data) => {
+    const resolved = data.status === 'resolved' && !data.resolvedAt ? { resolvedAt: new Date().toISOString() } : {};
+    const patch = { ...data, ...resolved };
+    set(state => ({ faultReports: state.faultReports.map(item => item.id === id ? { ...item, ...patch, updatedAt: new Date().toISOString() } : item) }));
+    await updateFaultReport(id, patch).catch(reportSaveError);
+  },
+
   upsertVendor: async (vendor) => {
     const normalized: Partial<Vendor> = {
       ...vendor,
@@ -721,6 +754,11 @@ export const useStore = create<AppState>((set, get) => ({
         : [...state.vendors, normalized as Vendor],
     }));
     await upsertVendor(normalized).catch(reportSaveError);
+  },
+
+  upsertVendorFieldDef: async (def) => {
+    await upsertVendorFieldDef(def);
+    set({ vendorFieldDefs: await fetchVendorFieldDefs() });
   },
 
   createFacilityVendorSLA: async (data) => {
@@ -745,8 +783,12 @@ export const useStore = create<AppState>((set, get) => ({
     await createTenant({ ...data, status: data.status ?? 'paid' });
   },
   updateTenant: async (id, data) => {
-    set(state => ({ tenants: state.tenants.map(item => item.id === id ? { ...item, ...data } : item) }));
-    await updateTenant(id, data).catch(reportSaveError);
+    const updatedAt = await updateTenant(id, data);
+    set(state => ({ tenants: state.tenants.map(item => item.id === id ? { ...item, ...data, updatedAt } : item) }));
+  },
+  deleteTenant: async (id) => {
+    await deleteTenant(id);
+    set(state => ({ tenants: state.tenants.filter(item => item.id !== id) }));
   },
 
   createJobCompletion: async (data) => {
@@ -769,8 +811,8 @@ export const useStore = create<AppState>((set, get) => ({
   },
 
   updateChecklistTemplate: async (id, data) => {
+    await updateChecklistTemplate(id, data);
     set(state => ({ checklistTemplates: state.checklistTemplates.map(item => item.id === id ? { ...item, ...data } : item) }));
-    await updateChecklistTemplate(id, data).catch(reportSaveError);
   },
 
   addTreasuryEntry: (entry) => {

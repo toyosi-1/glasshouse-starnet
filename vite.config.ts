@@ -13,11 +13,11 @@ export default defineConfig({
       registerType: 'prompt',
       injectRegister: 'auto',
       manifest: {
-        name: 'Propel Works Management Systems',
-        short_name: 'Propel Works',
+        name: 'Glasshouse — Works Management',
+        short_name: 'Glasshouse',
         description: 'Multi-site facilities operations platform',
-        theme_color: '#6b7c34',
-        background_color: '#ffffff',
+        theme_color: '#0E9F6E',
+        background_color: '#F2F7F3',
         display: 'standalone',
         start_url: '/',
         icons: [

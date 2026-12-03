@@ -56,7 +56,7 @@ export default function InstallPrompt() {
       <div className="flex items-start gap-3">
         <Download size={16} className="text-brand-600 flex-shrink-0 mt-0.5" />
         <div className="flex-1 min-w-0">
-          <p className="text-sm font-semibold text-slate-800">Install Propel Works</p>
+          <p className="text-sm font-semibold text-slate-800">Install Glasshouse</p>
           <p className="text-xs text-slate-500 mt-0.5">Add to your home screen for one-tap access and push notifications.</p>
           {showIosSteps && (
             <p className="text-xs text-slate-600 mt-2 bg-slate-50 rounded-lg p-2">

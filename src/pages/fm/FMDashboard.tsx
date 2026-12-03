@@ -1,12 +1,21 @@
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AlertCircle, FilePlus, CheckCircle, Hourglass, CalendarCheck, Wallet, FileBadge, ChevronRight, ArrowUp } from 'lucide-react';
+import { AlertCircle, FilePlus, CheckCircle, Hourglass, CalendarCheck, Wallet, FileBadge, ChevronRight, ArrowUp, Wrench, ClipboardList, Zap } from 'lucide-react';
 import { useStore, reportSaveError } from '../../store/useStore';
-import { StatusBadge } from '../../components/shared/Badges';
-import { formatCurrency } from '../../utils/helpers';
+import { StatusBadge, FaultStatusBadge, PriorityBadge } from '../../components/shared/Badges';
+import LogFaultDialog from '../../components/shared/LogFaultDialog';
+import Lightbox from '../../components/shared/Lightbox';
+import { formatCurrency, getUserSiteIds } from '../../utils/helpers';
+import { useSiteBudgets } from '../../lib/facilityFinance';
+import { dueState } from '../../lib/ppmMonitoring';
+import { usePPMClock } from '../../lib/usePPMClock';
 
 export default function FMDashboard() {
   const navigate = useNavigate();
-  const { currentUser, requests, sites, checklists, ppmSchedules, vendors, pettyCash, activeSiteId, users, facilityVendorSLAs, getSiteMonthSpend, acknowledgeActingHandover } = useStore();
+  const { currentUser, requests, sites, checklists, ppmSchedules, vendors, pettyCash, faultReports, activeSiteId, users, facilityVendorSLAs, getSiteMonthSpend, acknowledgeActingHandover } = useStore();
+  const siteBudgets = useSiteBudgets();
+  const [showLogFault, setShowLogFault] = useState(false);
+  const [lightbox, setLightbox] = useState<string | null>(null);
 
   // Acting FM handover acknowledgement (spec §5.8)
   const todayIso = new Date().toISOString().slice(0, 10);
@@ -24,11 +33,31 @@ export default function FMDashboard() {
   const slaBreached = myRequests.filter(r => r.slaBreached && !['PAID', 'CLOSED', 'REJECTED'].includes(r.status));
   const pendingChecklists = checklists.filter(c => c.siteId === siteId && !c.submittedToAdmin);
 
+  // Fault register — lightweight operational log, separate from financial requests
+  const siteFaults = faultReports.filter(f => f.siteId === siteId);
+  const activeFaults = siteFaults.filter(f => f.status === 'open' || f.status === 'in_progress');
+  const criticalFaults = activeFaults.filter(f => f.priority === 'critical' || f.priority === 'high');
+
+  // PPM on-time rate for this site — same definition as the PPM page
+  // ((total - overdue - deferred) / total), so the views agree.
+  const now = usePPMClock();
+  const sitePpm = ppmSchedules.filter(p => p.siteId === siteId);
+  const activePpm = sitePpm.filter(p => p.status !== 'completed' && p.status !== 'deferred');
+  const ppmOverdue = activePpm.filter(p => dueState(p.nextDueDate, now) === 'overdue');
+  const ppmDeferred = sitePpm.filter(p => p.status === 'deferred');
+  const ppmOnTime = sitePpm.length ? Math.round(((sitePpm.length - ppmOverdue.length - ppmDeferred.length) / sitePpm.length) * 100) : null;
+  // Overdue work at this FM's other assigned facilities (P7)
+  const assignedSiteIds = currentUser ? getUserSiteIds(currentUser, users) : [];
+  const otherOverdue = ppmSchedules.filter(p =>
+    p.siteId !== siteId && assignedSiteIds.includes(p.siteId) &&
+    p.status !== 'completed' && p.status !== 'deferred' && dueState(p.nextDueDate, now) === 'overdue');
+
   // Pending tasks (rejected requests, unsubmitted checklists, SLA alerts)
   const pendingTasks: { badge: string; badgeClass: string; label: string; to: string }[] = [
     ...rejected.map(r => ({ badge: 'Rejected', badgeClass: 'b-danger', label: `Resubmit or revise — ${r.requestNumber}`, to: `/request/${r.id}` })),
     ...pendingChecklists.slice(0, 2).map(c => ({ badge: 'Due', badgeClass: 'b-ok', label: `Submit checklist — ${c.title}`, to: '/fm/checklists' })),
-    ...slaBreached.map(r => ({ badge: 'SLA Alert', badgeClass: 'b-warn', label: `SLA breached — ${r.requestNumber}`, to: `/request/${r.id}` })),
+    ...slaBreached.map(r => ({ badge: 'Service level alert', badgeClass: 'b-warn', label: `Service level agreement breached — ${r.requestNumber}`, to: `/request/${r.id}` })),
+    ...otherOverdue.slice(0, 2).map(p => ({ badge: 'PPM overdue', badgeClass: 'b-danger', label: `Overdue — ${p.title} (${sites.find(s => s.id === p.siteId)?.name ?? 'other facility'})`, to: '/fm/ppm' })),
   ].slice(0, 5);
 
   // Upcoming events from PPM + expiring vendor SLAs
@@ -43,7 +72,7 @@ export default function FMDashboard() {
   }).map(sla => ({ ...sla, vendor: vendors.find(v => v.id === sla.vendorId) }));
   const events = [
     ...upcomingPpm.map(p => ({ date: p.nextDueDate, name: p.title, meta: vendors.find(v => v.id === p.vendorId)?.name ?? 'Scheduled task', badge: 'PPM', cls: 'b-info' })),
-    ...expiringSlas.filter(s => s.expiryDate).map(s => ({ date: s.expiryDate!, name: `${s.vendor?.name ?? 'Vendor'} SLA renewal`, meta: `${s.category} contract`, badge: 'SLA', cls: 'b-warn' })),
+    ...expiringSlas.filter(s => s.expiryDate).map(s => ({ date: s.expiryDate!, name: `${s.vendor?.name ?? 'Vendor'} SLA renewal`, meta: `${s.category} contract`, badge: 'Agreement', cls: 'b-warn' })),
   ].sort((a, b) => a.date.localeCompare(b.date)).slice(0, 4);
 
   // Petty cash float
@@ -52,14 +81,10 @@ export default function FMDashboard() {
   const floatLimit = site?.floatLimit ?? 0;
   const floatPct = floatLimit > 0 ? Math.round((floatBalance / floatLimit) * 100) : 0;
 
-  // PPM on-time rate for this site
-  const sitePpm = ppmSchedules.filter(p => p.siteId === siteId);
-  const ppmDone = sitePpm.filter(p => (p.serviceHistory?.length ?? 0) > 0 || p.status === 'completed');
-  const ppmOnTime = sitePpm.length ? Math.round((ppmDone.length / sitePpm.length) * 100) : null;
-
   const completionPct = myRequests.length ? Math.round((executed.length / myRequests.length) * 100) : 0;
-  const budget = site?.monthlyBudget ?? 0;
-  const spent = site ? getSiteMonthSpend(site.id) : 0;
+  const siteBudget = site ? siteBudgets.get(site.id) : undefined;
+  const budget = siteBudget?.annual ?? site?.monthlyBudget ?? 0;
+  const spent = site ? (siteBudget?.yearSpend ?? getSiteMonthSpend(site.id)) : 0;
   const budgetPct = budget > 0 ? Math.min(100, Math.round((spent / budget) * 100)) : 0;
   const budgetColor = budgetPct >= 90 ? 'var(--red)' : budgetPct >= 70 ? 'var(--amber)' : 'var(--green)';
   const monthLabel = new Date().toLocaleDateString('en-NG', { month: 'long', year: 'numeric' });
@@ -69,9 +94,9 @@ export default function FMDashboard() {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14, maxWidth: 1400 }}>
 
-      <div>
-        <h1 className="text-xl font-black text-slate-900">Facility manager dashboard</h1>
-        <p className="text-sm text-slate-500">{currentUser?.name} · Facility Manager{siteId ? ` — ${sites.find(s => s.id === siteId)?.name ?? ''}` : ''}</p>
+      <div className="dash-header">
+        <h1>Facility manager dashboard</h1>
+        <p>{currentUser?.name} · Facility Manager{siteId ? ` — ${sites.find(s => s.id === siteId)?.name ?? ''}` : ''}</p>
       </div>
 
       {/* ── Acting FM handover (spec §5.8) ── */}
@@ -86,7 +111,7 @@ export default function FMDashboard() {
                 <span>Open requests: {(handover.openRequests as unknown[] | undefined)?.length ?? 0}</span>
                 <span>Float balance: {formatCurrency(Number(handover.floatBalance ?? 0))}</span>
                 <span>PPM due in 30 days: {(handover.ppmDueIn30Days as unknown[] | undefined)?.length ?? 0}</span>
-                <span>SLAs expiring: {(handover.slasExpiring as unknown[] | undefined)?.length ?? 0}</span>
+                <span>Agreements expiring: {(handover.slasExpiring as unknown[] | undefined)?.length ?? 0}</span>
                 <span>Assets under repair: {(handover.criticalAssets as unknown[] | undefined)?.length ?? 0}</span>
               </div>
             </div>
@@ -102,6 +127,21 @@ export default function FMDashboard() {
           <span><strong>{pendingCount} pending task{pendingCount === 1 ? '' : 's'}</strong> require your attention today</span>
         </div>
       )}
+
+      {/* ── Quick actions ── */}
+      <div className="flex flex-wrap gap-2.5">
+        <button className="btn-primary" onClick={() => navigate('/fm/request/new')}>
+          <ClipboardList size={15} aria-hidden="true" /> Log a request
+        </button>
+        <button className="btn-primary" onClick={() => setShowLogFault(true)}
+          style={{ background: 'linear-gradient(135deg, #0FB5AE, #0B8A60)' }}>
+          <Wrench size={15} aria-hidden="true" /> Log a fault
+        </button>
+        <button className="btn-secondary" onClick={() => navigate('/fm/faults')}
+          style={{ background: 'linear-gradient(135deg, #1E5C40, #0D3323)', color: '#D6F5E3', borderColor: 'rgba(110,231,183,.3)', boxShadow: '0 8px 18px -8px rgba(10,60,40,.6), inset 0 1px 0 rgba(255,255,255,.14)' }}>
+          <Zap size={14} aria-hidden="true" /> Fault log{activeFaults.length > 0 ? ` (${activeFaults.length})` : ''}
+        </button>
+      </div>
 
       {/* ── KPI tiles ── */}
       <div className="kpi-grid">
@@ -137,9 +177,15 @@ export default function FMDashboard() {
         </div>
         <div className="kpi c-red">
           <div className="kpi-ico i-red"><FileBadge size={14} aria-hidden="true" /></div>
-          <div className="kpi-lbl">SLA expiring</div>
+          <div className="kpi-lbl">Agreements expiring</div>
           <div className="kpi-val">{expiringSlas.length}</div>
           <div className="kpi-sub dn">{expiringSlas[0]?.expiryDate ? `${expiringSlas[0].vendor?.name ?? 'Vendor'} · ${Math.ceil((new Date(expiringSlas[0].expiryDate).getTime() - new Date().getTime()) / 86400000)} days` : 'None'}</div>
+        </div>
+        <div className="kpi c-amber">
+          <div className="kpi-ico i-amber"><Wrench size={14} aria-hidden="true" /></div>
+          <div className="kpi-lbl">Open faults</div>
+          <div className="kpi-val">{activeFaults.length}</div>
+          <div className="kpi-sub">{criticalFaults.length > 0 ? `${criticalFaults.length} high/critical` : `${siteFaults.length} logged total`}</div>
         </div>
       </div>
 
@@ -186,17 +232,47 @@ export default function FMDashboard() {
         </div>
       </div>
 
-      {/* ── Budget status ── */}
-      <div className="card" style={{ padding: '14px 15px' }}>
-        <div className="card-hd">
-          <div><div className="card-title">Budget status</div><div className="card-sub">{monthLabel}</div></div>
-          {budgetPct >= 90 && <span className="badge b-warn">Near limit</span>}
+
+      {/* ── Fault log + Budget ── */}
+      <div className="row2">
+        <div className="card" style={{ padding: '14px 15px' }}>
+          <div className="card-hd">
+            <div><div className="card-title">Fault log</div><div className="card-sub">Latest reported faults</div></div>
+            <div className="flex items-center gap-2">
+              {activeFaults.length > 0 && <span className="badge b-warn">{activeFaults.length} active</span>}
+              <span className="fc-act" onClick={() => navigate('/fm/faults')}>View all →</span>
+            </div>
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column' }}>
+            {siteFaults.slice(0, 4).map(fault => (
+              <button key={fault.id} onClick={() => navigate('/fm/faults')}
+                style={{ display: 'flex', alignItems: 'center', gap: 9, padding: '8px 0', borderBottom: '1px solid var(--gh-border)', fontSize: 12, textAlign: 'left', color: 'var(--gh-text)' }}>
+                {fault.photoUrl
+                  ? <img src={fault.photoUrl} alt="" onClick={e => { e.stopPropagation(); setLightbox(fault.photoUrl!); }}
+                      style={{ width: 30, height: 30, borderRadius: 8, objectFit: 'cover', flexShrink: 0, border: '1px solid var(--gh-border)', cursor: 'zoom-in' }} />
+                  : <span className="kpi-ico i-amber" style={{ width: 30, height: 30, marginBottom: 0, borderRadius: 8 }}><Wrench size={13} /></span>}
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <span style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{fault.title}</span>
+                  <span className="mono" style={{ fontSize: 10, color: 'var(--gh-muted)' }}>{fault.faultNumber}{fault.location ? ` · ${fault.location}` : ''}</span>
+                </span>
+                <PriorityBadge priority={fault.priority} />
+                <FaultStatusBadge status={fault.status} />
+              </button>
+            ))}
+            {siteFaults.length === 0 && <p className="text-xs" style={{ color: 'var(--gh-muted)', padding: '8px 0' }}>No faults logged — use “Log a fault” above to capture the first one.</p>}
+          </div>
         </div>
-        <div className="bar-row">
-          <span className="bar-lbl">Maintenance</span>
-          <div className="bar-track"><div className="bar-fill" style={{ width: `${budgetPct}%`, background: budgetColor }} /></div>
-          <span className="bar-pct">{budgetPct}%</span>
-          <span style={{ fontSize: 10, color: 'var(--gh-muted)', marginLeft: 6 }}>{formatCurrency(spent)} / {formatCurrency(budget)}</span>
+        <div className="card" style={{ padding: '14px 15px' }}>
+          <div className="card-hd">
+            <div><div className="card-title">Budget status</div><div className="card-sub">{monthLabel}</div></div>
+            {budgetPct >= 90 && <span className="badge b-warn">Near limit</span>}
+          </div>
+          <div className="bar-row">
+            <span className="bar-lbl">Maintenance</span>
+            <div className="bar-track"><div className="bar-fill" style={{ width: `${budgetPct}%`, background: budgetColor }} /></div>
+            <span className="bar-pct">{budgetPct}%</span>
+            <span style={{ fontSize: 10, color: 'var(--gh-muted)', marginLeft: 6 }}>{formatCurrency(spent)} / {formatCurrency(budget)}</span>
+          </div>
         </div>
       </div>
 
@@ -241,6 +317,9 @@ export default function FMDashboard() {
           </tbody>
         </table></div>
       </div>
+
+      {showLogFault && <LogFaultDialog siteId={siteId} onClose={() => setShowLogFault(false)} />}
+      {lightbox && <Lightbox src={lightbox} onClose={() => setLightbox(null)} />}
     </div>
   );
 }

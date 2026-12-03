@@ -44,7 +44,7 @@ sw.addEventListener('push', (event) => {
   const e = event as PushEvent;
   let payload: { title?: string; body?: string; link?: string } = {};
   try { payload = e.data?.json() ?? {}; } catch { /* empty payload */ }
-  e.waitUntil(sw.registration.showNotification(payload.title ?? 'Propel Works', {
+  e.waitUntil(sw.registration.showNotification(payload.title ?? 'Glasshouse', {
     body: payload.body ?? '',
     icon: '/pwa-192.png',
     badge: '/pwa-192.png',

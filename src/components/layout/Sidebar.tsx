@@ -1,6 +1,6 @@
 import { NavLink } from 'react-router-dom';
 import { useState } from 'react';
-import { LogOut, KeyRound, ChevronDown } from 'lucide-react';
+import { LogOut, KeyRound, ChevronDown, X } from 'lucide-react';
 import type { UserRole } from '../../types';
 import { ROLE_LABELS } from '../../utils/helpers';
 import { useStore } from '../../store/useStore';
@@ -9,22 +9,30 @@ import { NAV_MAP, FINANCE_ADVANCED_NAV } from './navConfig';
 import { instanceId, isDueToday } from '../../lib/checklists';
 
 const ROLE_COLOR: Record<UserRole, string> = {
-  facility_manager: '#7a8c3c',
-  procurement:      '#5a7a3c',
-  supervisor:       '#4a6a2c',
-  finance:          '#6b7c34',
-  admin:            '#8a9c44',
-  ict_admin:        '#2a7a8c',
-  technician:       '#5c8f1a',
+  facility_manager: '#0E9F6E',
+  procurement:      '#0B7A55',
+  supervisor:       '#075E43',
+  finance:          '#0F9D8A',
+  admin:            '#10B981',
+  ict_admin:        '#0E8FA8',
+  technician:       '#34D399',
 };
 
-export default function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
+export default function Sidebar({ open, onClose, mobile = false }: { open: boolean; onClose: () => void; mobile?: boolean }) {
   const { currentUser, logout: clearSession, sites, requests, checklists, checklistTemplates, ppmSchedules, activeSiteId, financeAdvanced } = useStore();
   const { supabaseUser, logout } = useAuth();
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   if (!currentUser) return null;
 
-  const sections = currentUser.role === 'finance' && financeAdvanced ? FINANCE_ADVANCED_NAV : NAV_MAP[currentUser.role];
+  const isCfo = currentUser.financeLevel === 'cfo';
+  const rawSections = currentUser.role === 'finance' && financeAdvanced ? FINANCE_ADVANCED_NAV : NAV_MAP[currentUser.role];
+  const allowedModules = currentUser.role === 'finance' && !isCfo ? currentUser.financeModules : undefined;
+  const navAllowed = (i: { path: string; label: string }) => !allowedModules || allowedModules.includes(`${i.path}|${i.label}`) || allowedModules.includes(i.path);
+  const sections = rawSections
+    .map(s => ({ ...s, items: s.items
+      .filter(i => (i.path !== '/finance/team-access' || isCfo) && navAllowed(i))
+      .map(i => ({ ...i, children: i.children?.filter(navAllowed) })) }))
+    .filter(s => s.items.length > 0);
   const initials = currentUser.name.split(' ').map((n: string) => n[0]).join('').slice(0, 2).toUpperCase();
   const siteName = sites.find(s => s.id === currentUser.siteId)?.name;
   const roleColor = ROLE_COLOR[currentUser.role];
@@ -44,28 +52,28 @@ export default function Sidebar({ open, onClose }: { open: boolean; onClose: () 
     navBadges['/technician/ppm'] = myPpm;
   }
   const handleLogout = async () => {
-    if (supabaseUser) await logout();
-    else clearSession();
+    try { await logout(); } finally { clearSession(); }
   };
 
   return (
-    <aside className={`app-sidebar ${open ? 'open' : ''}`}>
+    <aside className={`app-sidebar ${open ? 'open' : ''}`} inert={mobile && !open} role={mobile ? 'dialog' : undefined} aria-modal={mobile && open ? true : undefined} aria-label="Main navigation">
 
       {/* Logo */}
-      <div className="px-4 py-4 border-b" style={{ borderColor: '#2d3318' }}>
+      <div className="px-4 py-4 border-b" style={{ borderColor: 'rgba(52,211,153,.14)' }}>
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-white flex items-center justify-center flex-shrink-0 p-0.5">
-            <img src="/favicon-64.png" alt="" className="w-full h-full object-contain" />
+          <div className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0">
+            <img src="/glasshouse-mark.svg" alt="" className="w-full h-full object-contain" />
           </div>
-          <div>
-            <div className="text-white font-semibold text-[11px] leading-tight">Propel Works Management Systems</div>
-            <div className="text-[10px] tracking-wide" style={{ color: '#a8cf45' }}>Propel Properties &amp; Facilities</div>
+          <div className="flex-1 min-w-0">
+            <div className="text-white font-semibold text-[12px] leading-tight">Glasshouse</div>
+            <div className="text-[10px] tracking-wide" style={{ color: '#34d399' }}>Works Management</div>
           </div>
+          {mobile && <button onClick={onClose} aria-label="Close navigation" className="sidebar-close"><X size={20} /></button>}
         </div>
       </div>
 
       {/* User */}
-      <div className="px-3 py-3 border-b" style={{ borderColor: '#2d3318' }}>
+      <div className="px-3 py-3 border-b" style={{ borderColor: 'rgba(52,211,153,.14)' }}>
         <div className="flex items-center gap-2.5 px-2 py-2">
           <div className="w-7 h-7 rounded flex items-center justify-center text-white text-xs font-semibold flex-shrink-0"
             style={{ background: roleColor }}>
@@ -134,7 +142,7 @@ export default function Sidebar({ open, onClose }: { open: boolean; onClose: () 
       </nav>
 
       {/* Sign Out */}
-      <div className="px-2 py-3 border-t space-y-0.5" style={{ borderColor: '#2d3318' }}>
+      <div className="px-2 py-3 border-t space-y-0.5" style={{ borderColor: 'rgba(52,211,153,.14)' }}>
         {supabaseUser && (
           <NavLink to="/set-password" className="sidebar-link w-full text-left" onClick={onClose}>
             <KeyRound size={14} />

@@ -72,7 +72,8 @@ export default function FinConnect() {
             <Card title="Transaction locking" sub={`${finDocuments.filter(d => d.kind === 'lock' && d.status !== 'void').length ? 'Lock active' : 'No active lock'}`} to="/finance/ledger/lock" />
             <Card title="Bulk update" sub="Reclassify postings" to="/finance/ledger/lock" />
             <Card title="Budgets" sub={`${finBudgets.length} budgets`} to="/finance/ledger/reports/budget" />
-            <Card title="Import / export" sub="Zoho CSV in & out" to="/finance/ledger/import" />
+            <Card title="Import data" sub="Excel / CSV — accounts, contacts, items, journals" to="/finance/ledger/import" />
+            <Card title="Document migration" sub="Move Zoho invoices, bills & payments" to="/finance/ledger/import/documents" />
             <Card title="Activity log" sub="Who posted what" to="/finance/ledger/activity" />
           </div>
 
