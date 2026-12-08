@@ -4,6 +4,7 @@ import {
   BookOpen, ShieldCheck, FileText, Store, Users,
   AlertTriangle, Calendar, Wrench, UserPlus, ClipboardEdit, ClipboardCheck, Wallet,
   TrendingUp, TrendingDown, Clock, Landmark, BookMarked, Activity, Files, Headphones,
+  Home, Scale, PieChart, FileBarChart, KeyRound,
 } from 'lucide-react';
 import type { UserRole } from '../../types';
 
@@ -195,6 +196,53 @@ const ICT_NAV: NavSection[] = [
   ]},
 ];
 
+const TENANT_NAV: NavSection[] = [
+  { section: 'My home', items: [
+    { label: 'Dashboard', path: '/tenant', icon: <Home size={15} /> },
+    { label: 'Report a fault', path: '/tenant/report', icon: <AlertTriangle size={15} /> },
+    { label: 'My requests', path: '/tenant/requests', icon: <ClipboardList size={15} /> },
+  ]},
+  { section: 'Account', items: [
+    { label: 'Support', path: '/support', icon: <Headphones size={15} /> },
+  ]},
+];
+
+const LANDLORD_NAV: NavSection[] = [
+  { section: 'Portfolio', items: [
+    { label: 'Dashboard', path: '/landlord', icon: <LayoutDashboard size={15} /> },
+    { label: 'Occupancy & leases', path: '/landlord/leasing', icon: <KeyRound size={15} /> },
+    { label: 'Risk & compliance', path: '/landlord/risk', icon: <ShieldCheck size={15} /> },
+    { label: 'Monthly pack', path: '/landlord/pack', icon: <FileBarChart size={15} /> },
+  ]},
+  { section: 'Requests', items: [
+    { label: 'Report a fault', path: '/landlord/report', icon: <AlertTriangle size={15} /> },
+    { label: 'My requests', path: '/landlord/requests', icon: <ClipboardList size={15} /> },
+    { label: 'Support', path: '/support', icon: <Headphones size={15} /> },
+  ]},
+];
+
+const LEGAL_NAV: NavSection[] = [
+  { section: 'Workspace', items: [
+    { label: 'Dashboard', path: '/legal', icon: <LayoutDashboard size={15} /> },
+    { label: 'Insurance register', path: '/legal/insurance', icon: <ShieldCheck size={15} /> },
+    { label: 'Lease registry', path: '/legal/leases', icon: <Scale size={15} /> },
+    { label: 'Stacking plan', path: '/legal/stacking', icon: <Building2 size={15} /> },
+  ]},
+  { section: 'Reporting', items: [
+    { label: 'Landlord pack', path: '/legal/landlord-pack', icon: <FileBarChart size={15} /> },
+    { label: 'Support', path: '/support', icon: <Headphones size={15} /> },
+  ]},
+];
+
+const MD_NAV: NavSection[] = [
+  { section: 'Portfolio', items: [
+    { label: 'Portfolio view', path: '/md', icon: <PieChart size={15} /> },
+    { label: 'Occupancy & leases', path: '/md/leasing', icon: <KeyRound size={15} /> },
+    { label: 'Landlord packs', path: '/md/packs', icon: <FileBarChart size={15} /> },
+    { label: 'Report exports', path: '/md/exports', icon: <BookOpen size={15} /> },
+  ]},
+];
+
 export const NAV_MAP: Record<UserRole, NavSection[]> = {
   facility_manager: FM_NAV,
   procurement: PROCUREMENT_NAV,
@@ -203,4 +251,8 @@ export const NAV_MAP: Record<UserRole, NavSection[]> = {
   admin: ADMIN_NAV,
   ict_admin: ICT_NAV,
   technician: TECHNICIAN_NAV,
+  tenant: TENANT_NAV,
+  landlord: LANDLORD_NAV,
+  legal: LEGAL_NAV,
+  md: MD_NAV,
 };

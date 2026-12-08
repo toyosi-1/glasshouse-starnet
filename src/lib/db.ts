@@ -1,7 +1,7 @@
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { supabase } from './supabase';
 import { compressImage } from '../utils/imageCompression';
-import type { User, Site, Vendor, Asset, MaintenanceRequest, Checklist, TreasuryEntry, PPMSchedule, Incident, PettyCashEntry, SupportTicket, FaultReport, Tenant, JobCompletion, ChecklistTemplate, ReconciliationEntry, FacilityVendorSLA, ServiceChargeInvoice, VendorFieldDef } from '../types';
+import type { User, Site, Vendor, Asset, MaintenanceRequest, Checklist, TreasuryEntry, PPMSchedule, Incident, PettyCashEntry, SupportTicket, FaultReport, Tenant, JobCompletion, ChecklistTemplate, ReconciliationEntry, FacilityVendorSLA, ServiceChargeInvoice, VendorFieldDef, InsurancePolicy, LandlordPack, LandlordPackItem, LandlordPackSection } from '../types';
 
 export interface AppNotification {
   id: string;
@@ -43,6 +43,7 @@ function siteFromRow(row: Record<string, unknown>): Site {
     siteType: (row.site_type as Site['siteType']) ?? 'Full residential building', floors: String(row.floors ?? ''), units: String(row.units ?? ''),
     scope: String(row.scope ?? ''), electricityBilling: (row.electricity_billing as Site['electricityBilling']) ?? 'postpaid',
     meterAccountNo: String(row.meter_account_no ?? ''), emergencyContact: String(row.emergency_contact ?? ''), securityDesk: String(row.security_desk ?? ''),
+    landlordName: String(row.landlord_name ?? '') || undefined,
     status: (row.status as Site['status']) ?? 'healthy', createdAt: String(row.created_at),
   };
 }
@@ -59,6 +60,7 @@ function siteToRow(site: Partial<Site>) {
     ...(site.units !== undefined && { units: site.units }), ...(site.scope !== undefined && { scope: site.scope }),
     ...(site.electricityBilling !== undefined && { electricity_billing: site.electricityBilling }), ...(site.meterAccountNo !== undefined && { meter_account_no: site.meterAccountNo }),
     ...(site.emergencyContact !== undefined && { emergency_contact: site.emergencyContact }), ...(site.securityDesk !== undefined && { security_desk: site.securityDesk }),
+    ...(site.landlordName !== undefined && { landlord_name: site.landlordName }),
     ...(site.status !== undefined && { status: site.status }),
   };
 }
@@ -69,7 +71,8 @@ function userFromRow(row: Record<string, unknown>): User {
     actingStart: row.acting_start ? String(row.acting_start) : undefined, actingEnd: row.acting_end ? String(row.acting_end) : undefined,
     actingHandover: (row.acting_handover ?? {}) as Record<string, unknown>, actingAcknowledgedAt: row.acting_acknowledged_at ? String(row.acting_acknowledged_at) : undefined,
     financeLevel: (row.finance_level as User['financeLevel']) ?? undefined,
-    financeModules: Array.isArray(row.finance_modules) ? row.finance_modules.map(String) : undefined };
+    financeModules: Array.isArray(row.finance_modules) ? row.finance_modules.map(String) : undefined,
+    tenantId: row.tenant_id ? String(row.tenant_id) : undefined };
 }
 
 function vendorFromRow(row: Record<string, unknown>): Vendor {
@@ -650,7 +653,7 @@ export function subscribePPMSchedules(callback: (schedules: PPMSchedule[]) => vo
 
 export async function fetchTenants(): Promise<Tenant[]> {
   const { data, error } = await supabase.from('tenants').select('*').order('lease_expiry', { ascending: true, nullsFirst: false }); fail(error);
-  return (data ?? []).map(row => ({ id: row.id, siteId: row.site_id, name: row.name, unit: row.unit, units: (row.units as Tenant['units']) ?? undefined, email: row.email, phone: row.phone, monthlyRent: Number(row.monthly_rent), serviceCharge: Number(row.service_charge ?? 0), serviceChargeBilling: row.service_charge_billing ?? 'separate', serviceChargeInvoiceDate: row.service_charge_invoice_date ?? undefined, leaseExpiry: row.lease_expiry, lastPaymentDate: row.last_payment_date, nextRentDate: row.next_rent_date ?? undefined, emails: (row.emails as string[] | null) ?? undefined, status: row.status, createdAt: row.created_at, updatedAt: row.updated_at }));
+  return (data ?? []).map(row => ({ id: row.id, siteId: row.site_id, name: row.name, unit: row.unit, units: (row.units as Tenant['units']) ?? undefined, email: row.email, phone: row.phone, monthlyRent: Number(row.monthly_rent), serviceCharge: Number(row.service_charge ?? 0), serviceChargeBilling: row.service_charge_billing ?? 'separate', serviceChargeInvoiceDate: row.service_charge_invoice_date ?? undefined, leaseExpiry: row.lease_expiry, leaseStart: row.lease_start ?? undefined, leaseTermMonths: row.lease_term_months ?? undefined, breakDate: row.break_date ?? undefined, rentReviewDate: row.rent_review_date ?? undefined, leaseStatus: row.lease_status ?? 'active', leaseNotes: row.lease_notes ?? '', lastPaymentDate: row.last_payment_date, nextRentDate: row.next_rent_date ?? undefined, emails: (row.emails as string[] | null) ?? undefined, status: row.status, createdAt: row.created_at, updatedAt: row.updated_at }));
 }
 
 export function subscribeTenants(callback: (tenants: Tenant[]) => void): () => void {
@@ -661,6 +664,7 @@ export async function createTenant(tenant: Partial<Tenant>): Promise<void> {
   const { error } = await supabase.from('tenants').insert({
     site_id: tenant.siteId, name: tenant.name, unit: tenant.unit, units: tenant.units ?? [], email: tenant.email, phone: tenant.phone,
     monthly_rent: tenant.monthlyRent, service_charge: tenant.serviceCharge ?? 0, service_charge_billing: tenant.serviceChargeBilling ?? 'separate', service_charge_invoice_date: tenant.serviceChargeInvoiceDate || null, lease_expiry: tenant.leaseExpiry, last_payment_date: tenant.lastPaymentDate, next_rent_date: tenant.nextRentDate || null, emails: tenant.emails ?? [], status: tenant.status ?? 'paid',
+    lease_start: tenant.leaseStart || null, lease_term_months: tenant.leaseTermMonths ?? null, break_date: tenant.breakDate || null, rent_review_date: tenant.rentReviewDate || null, lease_status: tenant.leaseStatus ?? 'active', lease_notes: tenant.leaseNotes ?? '',
   }); fail(error);
 }
 
@@ -672,6 +676,9 @@ export async function updateTenant(tenantId: string, data: Partial<Tenant>): Pro
     ...(data.leaseExpiry !== undefined && { lease_expiry: data.leaseExpiry }), ...(data.lastPaymentDate !== undefined && { last_payment_date: data.lastPaymentDate }), ...(data.serviceCharge !== undefined && { service_charge: data.serviceCharge }), ...(data.status !== undefined && { status: data.status }),
     ...(data.nextRentDate !== undefined && { next_rent_date: data.nextRentDate || null }), ...(data.emails !== undefined && { emails: data.emails }),
     ...(data.serviceChargeBilling !== undefined && { service_charge_billing: data.serviceChargeBilling }), ...(data.serviceChargeInvoiceDate !== undefined && { service_charge_invoice_date: data.serviceChargeInvoiceDate || null }),
+    ...(data.leaseStart !== undefined && { lease_start: data.leaseStart || null }), ...(data.leaseTermMonths !== undefined && { lease_term_months: data.leaseTermMonths ?? null }),
+    ...(data.breakDate !== undefined && { break_date: data.breakDate || null }), ...(data.rentReviewDate !== undefined && { rent_review_date: data.rentReviewDate || null }),
+    ...(data.leaseStatus !== undefined && { lease_status: data.leaseStatus }), ...(data.leaseNotes !== undefined && { lease_notes: data.leaseNotes }),
   }).eq('id', tenantId).select('id,updated_at').maybeSingle(); fail(error);
   if (!saved?.id || !saved.updated_at) throw new Error('The tenant was not updated. Refresh and check your access before retrying.');
   return String(saved.updated_at);
@@ -1272,4 +1279,110 @@ export async function openJournalEvidence(path: string): Promise<void> {
 
 export async function reclassifyFinLines(fromAccountId: string, toAccountId: string): Promise<void> {
   const { error } = await supabase.rpc('reclassify_fin_lines', { p_from: fromAccountId, p_to: toAccountId }); fail(error);
+}
+
+// ── Insurance register (R5) ─────────────────────────────────────────
+const insuranceFromRow = (row: Record<string, unknown>): InsurancePolicy => ({
+  id: String(row.id), siteId: String(row.site_id), tenantId: row.tenant_id ? String(row.tenant_id) : undefined,
+  unitLabel: String(row.unit_label ?? ''), insuredParty: String(row.insured_party ?? ''), insurer: String(row.insurer ?? ''),
+  broker: String(row.broker ?? ''), policyType: (row.policy_type as InsurancePolicy['policyType']) ?? 'property',
+  policyNumber: String(row.policy_number ?? ''), premium: Number(row.premium ?? 0), sumInsured: Number(row.sum_insured ?? 0),
+  startDate: row.start_date ? String(row.start_date) : undefined, expiryDate: row.expiry_date ? String(row.expiry_date) : undefined,
+  policyUrl: row.policy_url ? String(row.policy_url) : undefined, claimsStatus: (row.claims_status as InsurancePolicy['claimsStatus']) ?? 'none',
+  notes: String(row.notes ?? ''), createdBy: row.created_by ? String(row.created_by) : undefined,
+  createdAt: String(row.created_at), updatedAt: String(row.updated_at),
+});
+
+export async function fetchInsurancePolicies(): Promise<InsurancePolicy[]> {
+  const { data, error } = await supabase.from('insurance_policies').select('*').order('expiry_date', { ascending: true, nullsFirst: false }); fail(error);
+  return (data ?? []).map(insuranceFromRow);
+}
+
+export function subscribeInsurancePolicies(callback: (policies: InsurancePolicy[]) => void): () => void {
+  const refresh = async () => callback(await fetchInsurancePolicies()); void refresh(); return subscribe('insurance_policies', refresh);
+}
+
+export async function saveInsurancePolicy(policy: Partial<InsurancePolicy> & { siteId: string; insurer: string }): Promise<string> {
+  const payload = {
+    site_id: policy.siteId, tenant_id: policy.tenantId || null, unit_label: policy.unitLabel ?? '', insured_party: policy.insuredParty ?? '',
+    insurer: policy.insurer, broker: policy.broker ?? '', policy_type: policy.policyType ?? 'property', policy_number: policy.policyNumber ?? '',
+    premium: policy.premium ?? 0, sum_insured: policy.sumInsured ?? 0, start_date: policy.startDate || null, expiry_date: policy.expiryDate || null,
+    policy_url: policy.policyUrl || null, claims_status: policy.claimsStatus ?? 'none', notes: policy.notes ?? '',
+  };
+  if (policy.id) {
+    const { data, error } = await supabase.from('insurance_policies').update(payload).eq('id', policy.id).select('id').maybeSingle(); fail(error);
+    if (!data?.id) throw new Error('The policy was not updated. Refresh and check your access before retrying.');
+    return String(data.id);
+  }
+  const { data, error } = await supabase.from('insurance_policies').insert(payload).select('id').single(); fail(error);
+  return String(data!.id);
+}
+
+export async function deleteInsurancePolicy(id: string): Promise<void> {
+  const { error } = await supabase.from('insurance_policies').delete().eq('id', id); fail(error);
+}
+
+// ── Monthly landlord pack (R6) ──────────────────────────────────────
+const packSectionFromRow = (row: Record<string, unknown>): LandlordPackSection => ({
+  id: String(row.id), siteId: String(row.site_id), key: String(row.key), label: String(row.label),
+  ownerRole: String(row.owner_role ?? ''), dueDay: Number(row.due_day ?? 5), enabled: Boolean(row.enabled), sort: Number(row.sort ?? 0),
+});
+const packItemFromRow = (row: Record<string, unknown>): LandlordPackItem => ({
+  id: String(row.id), siteId: String(row.site_id), period: String(row.period), sectionId: String(row.section_id),
+  status: (row.status as LandlordPackItem['status']) ?? 'pending', note: String(row.note ?? ''), fileUrl: row.file_url ? String(row.file_url) : undefined,
+  autoData: (row.auto_data ?? {}) as Record<string, unknown>, submittedBy: row.submitted_by ? String(row.submitted_by) : undefined,
+  submittedAt: row.submitted_at ? String(row.submitted_at) : undefined, approvedBy: row.approved_by ? String(row.approved_by) : undefined,
+  approvedAt: row.approved_at ? String(row.approved_at) : undefined, createdAt: String(row.created_at), updatedAt: String(row.updated_at),
+});
+const packFromRow = (row: Record<string, unknown>): LandlordPack => ({
+  id: String(row.id), siteId: String(row.site_id), period: String(row.period), status: (row.status as LandlordPack['status']) ?? 'open',
+  coverNote: String(row.cover_note ?? ''), compiledUrl: row.compiled_url ? String(row.compiled_url) : undefined,
+  issuedBy: row.issued_by ? String(row.issued_by) : undefined, issuedAt: row.issued_at ? String(row.issued_at) : undefined,
+  createdAt: String(row.created_at), updatedAt: String(row.updated_at),
+});
+
+export async function fetchPackSections(): Promise<LandlordPackSection[]> {
+  const { data, error } = await supabase.from('landlord_pack_sections').select('*').order('sort'); fail(error);
+  return (data ?? []).map(packSectionFromRow);
+}
+export function subscribePackSections(callback: (rows: LandlordPackSection[]) => void): () => void {
+  const refresh = async () => callback(await fetchPackSections()); void refresh(); return subscribe('landlord_pack_sections', refresh);
+}
+
+export async function savePackSection(section: Partial<LandlordPackSection> & { siteId: string; key: string; label: string }): Promise<void> {
+  const payload = { site_id: section.siteId, key: section.key, label: section.label, owner_role: section.ownerRole ?? 'facility_manager', due_day: section.dueDay ?? 5, enabled: section.enabled ?? true, sort: section.sort ?? 0 };
+  const query = section.id
+    ? supabase.from('landlord_pack_sections').update(payload).eq('id', section.id)
+    : supabase.from('landlord_pack_sections').upsert(payload, { onConflict: 'site_id,key' });
+  const { error } = await query; fail(error);
+}
+
+export async function fetchLandlordPacks(): Promise<LandlordPack[]> {
+  const { data, error } = await supabase.from('landlord_packs').select('*').order('period', { ascending: false }); fail(error);
+  return (data ?? []).map(packFromRow);
+}
+export function subscribeLandlordPacks(callback: (rows: LandlordPack[]) => void): () => void {
+  const refresh = async () => callback(await fetchLandlordPacks()); void refresh(); return subscribe('landlord_packs', refresh);
+}
+export async function saveLandlordPack(pack: Partial<LandlordPack> & { siteId: string; period: string }): Promise<void> {
+  const payload = { site_id: pack.siteId, period: pack.period, ...(pack.status !== undefined && { status: pack.status }), ...(pack.coverNote !== undefined && { cover_note: pack.coverNote }), ...(pack.compiledUrl !== undefined && { compiled_url: pack.compiledUrl || null }), ...(pack.issuedBy !== undefined && { issued_by: pack.issuedBy || null }), ...(pack.issuedAt !== undefined && { issued_at: pack.issuedAt || null }) };
+  const { error } = await supabase.from('landlord_packs').upsert(payload, { onConflict: 'site_id,period' }); fail(error);
+}
+
+export async function fetchPackItems(): Promise<LandlordPackItem[]> {
+  const { data, error } = await supabase.from('landlord_pack_items').select('*'); fail(error);
+  return (data ?? []).map(packItemFromRow);
+}
+export function subscribePackItems(callback: (rows: LandlordPackItem[]) => void): () => void {
+  const refresh = async () => callback(await fetchPackItems()); void refresh(); return subscribe('landlord_pack_items', refresh);
+}
+export async function savePackItem(item: Partial<LandlordPackItem> & { siteId: string; period: string; sectionId: string }): Promise<void> {
+  const payload = {
+    site_id: item.siteId, period: item.period, section_id: item.sectionId,
+    ...(item.status !== undefined && { status: item.status }), ...(item.note !== undefined && { note: item.note }),
+    ...(item.fileUrl !== undefined && { file_url: item.fileUrl || null }), ...(item.autoData !== undefined && { auto_data: item.autoData }),
+    ...(item.submittedBy !== undefined && { submitted_by: item.submittedBy || null }), ...(item.submittedAt !== undefined && { submitted_at: item.submittedAt || null }),
+    ...(item.approvedBy !== undefined && { approved_by: item.approvedBy || null }), ...(item.approvedAt !== undefined && { approved_at: item.approvedAt || null }),
+  };
+  const { error } = await supabase.from('landlord_pack_items').upsert(payload, { onConflict: 'site_id,period,section_id' }); fail(error);
 }

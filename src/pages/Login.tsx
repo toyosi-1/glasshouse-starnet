@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Mail, Lock, Loader2, AlertCircle, Leaf, Building2, ShoppingCart, CheckSquare, DollarSign, Shield, Headphones, Wrench, ArrowRight } from 'lucide-react';
+import { Mail, Lock, Loader2, AlertCircle, Leaf, Building2, ShoppingCart, CheckSquare, DollarSign, Shield, Headphones, Wrench, ArrowRight , Home , KeyRound , Scale , PieChart } from 'lucide-react';
 import { useAuth, DEMO_MODE } from '../lib/AuthContext';
 import { MOCK_USERS } from '../data/mockData';
 import type { UserRole } from '../types';
@@ -12,6 +12,10 @@ const ROLE_DEMOS: { role: UserRole; label: string; desc: string; icon: React.Rea
   { role: 'admin', label: 'System Admin', desc: 'Full system access', icon: <Shield size={15} /> },
   { role: 'ict_admin', label: 'ICT Admin', desc: 'Support & system health', icon: <Headphones size={15} /> },
   { role: 'technician', label: 'Technician', desc: 'Tasks & job completion', icon: <Wrench size={15} /> },
+  { role: 'tenant', label: 'Tenant', desc: 'Report faults & track requests', icon: <Home size={15} /> },
+  { role: 'landlord', label: 'Landlord', desc: 'Building financials & pack', icon: <KeyRound size={15} /> },
+  { role: 'legal', label: 'Legal', desc: 'Leases & insurance register', icon: <Scale size={15} /> },
+  { role: 'md', label: 'Managing Director', desc: 'Portfolio P&L & occupancy', icon: <PieChart size={15} /> },
 ];
 
 export default function Login() {

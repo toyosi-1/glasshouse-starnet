@@ -1,4 +1,4 @@
-export type UserRole = 'facility_manager' | 'procurement' | 'supervisor' | 'finance' | 'admin' | 'ict_admin' | 'technician';
+export type UserRole = 'facility_manager' | 'procurement' | 'supervisor' | 'finance' | 'admin' | 'ict_admin' | 'technician' | 'tenant' | 'landlord' | 'legal' | 'md';
 
 export type RequestStatus =
   | 'REQUEST_CREATED'
@@ -35,6 +35,7 @@ export interface User {
   actingEnd?: string;
   actingHandover?: Record<string, unknown>;
   actingAcknowledgedAt?: string;
+  tenantId?: string;           // 'tenant'-role login bound to its tenancy record
 }
 
 export type FacilityType =
@@ -77,6 +78,7 @@ export interface Site {
   meterAccountNo: string;
   emergencyContact: string;
   securityDesk: string;
+  landlordName?: string;
   status: 'healthy' | 'watch' | 'overspent' | 'inactive';
   createdAt: string;
 }
@@ -457,7 +459,76 @@ export interface Tenant {
   lastPaymentDate?: string;
   nextRentDate?: string;   // next rent due date — the invoice button highlights when reached
   emails?: string[];       // additional recipient emails (email stays primary)
+  leaseStart?: string;
+  leaseTermMonths?: number;
+  breakDate?: string;
+  rentReviewDate?: string;
+  leaseStatus?: 'active' | 'holding_over' | 'renewed' | 'terminated';
+  leaseNotes?: string;
   status: 'paid' | 'expiring_soon' | 'overdue';
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface InsurancePolicy {
+  id: string;
+  siteId: string;
+  tenantId?: string;
+  unitLabel: string;
+  insuredParty: string;
+  insurer: string;
+  broker: string;
+  policyType: 'property' | 'public_liability' | 'contents' | 'employers_liability' | 'terrorism' | 'engineering' | 'other';
+  policyNumber: string;
+  premium: number;
+  sumInsured: number;
+  startDate?: string;
+  expiryDate?: string;
+  policyUrl?: string;
+  claimsStatus: 'none' | 'open' | 'settled';
+  notes: string;
+  createdBy?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface LandlordPackSection {
+  id: string;
+  siteId: string;
+  key: string;
+  label: string;
+  ownerRole: string;
+  dueDay: number;
+  enabled: boolean;
+  sort: number;
+}
+
+export interface LandlordPackItem {
+  id: string;
+  siteId: string;
+  period: string;                 // 'YYYY-MM'
+  sectionId: string;
+  status: 'pending' | 'submitted' | 'approved';
+  note: string;
+  fileUrl?: string;
+  autoData?: Record<string, unknown>;
+  submittedBy?: string;
+  submittedAt?: string;
+  approvedBy?: string;
+  approvedAt?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface LandlordPack {
+  id: string;
+  siteId: string;
+  period: string;
+  status: 'open' | 'ready' | 'issued';
+  coverNote: string;
+  compiledUrl?: string;
+  issuedBy?: string;
+  issuedAt?: string;
   createdAt: string;
   updatedAt: string;
 }

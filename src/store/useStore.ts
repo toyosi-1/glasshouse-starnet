@@ -2,11 +2,13 @@ import { create } from 'zustand';
 import type {
   User, Site, Vendor, Asset, MaintenanceRequest,
   Checklist, TreasuryEntry, RequestStatus, TaxType, Priority,
-  PPMSchedule, Incident, PettyCashEntry, SupportTicket, FaultReport, Tenant, JobCompletion, ChecklistTemplate, ReconciliationEntry, FacilityVendorSLA, ServiceChargeInvoice, VendorFieldDef, FinAccount, FinJournalEntry, FinJournalLine, FinContact, FinItem, FinDocument, FinBudget, FinActivity, FinRecurring, BankStatement, BankStatementLine
+  PPMSchedule, Incident, PettyCashEntry, SupportTicket, FaultReport, Tenant, JobCompletion, ChecklistTemplate, ReconciliationEntry, FacilityVendorSLA, ServiceChargeInvoice, VendorFieldDef, FinAccount, FinJournalEntry, FinJournalLine, FinContact, FinItem, FinDocument, FinBudget, FinActivity, FinRecurring, BankStatement, BankStatementLine,
+  InsurancePolicy, LandlordPack, LandlordPackItem, LandlordPackSection
 } from '../types';
 import {
   MOCK_USERS, MOCK_SITES, MOCK_VENDORS, MOCK_ASSETS,
-  MOCK_REQUESTS, MOCK_CHECKLISTS, MOCK_TREASURY, MOCK_FAULTS
+  MOCK_REQUESTS, MOCK_CHECKLISTS, MOCK_TREASURY, MOCK_FAULTS,
+  MOCK_TENANTS, MOCK_UNITS, MOCK_INSURANCE, MOCK_PACK_SECTIONS, MOCK_PACK_ITEMS, MOCK_PACKS
 } from '../data/mockData';
 import {
   fetchUsers, fetchSites, fetchVendors, fetchAssets, createAsset as createAssetRow, updateAsset as updateAssetRow,
@@ -26,6 +28,8 @@ import {
   subscribeFinAccounts, subscribeFinJournal, subscribeFinContacts, subscribeFinItems,
   subscribeFinDocuments, subscribeFinBudgets, subscribeFinActivity, subscribeFinRecurring, runRecurringNow,
   subscribeBankStatements, subscribeBankStatementLines, notifyStaleFinanceApprovals,
+  subscribeInsurancePolicies, subscribePackSections, subscribeLandlordPacks, subscribePackItems,
+  saveInsurancePolicy, deleteInsurancePolicy, savePackSection, savePackItem, saveLandlordPack,
 } from '../lib/db';
 import { supabase } from '../lib/supabase';
 import { isChecklistMissed } from '../lib/checklists';
@@ -68,6 +72,11 @@ interface AppState {
   checklistTemplates: ChecklistTemplate[];
   reconciliationEntries: ReconciliationEntry[];
   facilityVendorSLAs: FacilityVendorSLA[];
+  propertyUnits: import('../lib/tenancyRegistry').PropertyUnit[];
+  insurancePolicies: InsurancePolicy[];
+  packSections: LandlordPackSection[];
+  landlordPacks: LandlordPack[];
+  packItems: LandlordPackItem[];
   activeRequestId: string | null;
   activeSiteId: string | null;
   financeAdvanced: boolean;
@@ -139,6 +148,12 @@ interface AppState {
   issueServiceCharge: (inv: { tenantId: string; siteId: string; amount: number; periodLabel: string; dueDate?: string }) => Promise<void>;
   updateTenant: (id: string, data: Partial<Tenant>) => Promise<void>;
   deleteTenant: (id: string) => Promise<void>;
+
+  saveInsurance: (policy: Partial<InsurancePolicy> & { siteId: string; insurer: string }) => Promise<void>;
+  deleteInsurance: (id: string) => Promise<void>;
+  savePackSectionCfg: (section: Partial<LandlordPackSection> & { siteId: string; key: string; label: string }) => Promise<void>;
+  savePackEntry: (item: Partial<LandlordPackItem> & { siteId: string; period: string; sectionId: string }) => Promise<void>;
+  savePack: (pack: Partial<LandlordPack> & { siteId: string; period: string }) => Promise<void>;
 
   createJobCompletion: (data: Partial<JobCompletion>) => Promise<void>;
 
@@ -219,7 +234,7 @@ export const useStore = create<AppState>((set, get) => ({
   pettyCash: [],
   supportTickets: [],
   faultReports: DEMO_MODE ? MOCK_FAULTS : [],
-  tenants: [],
+  tenants: DEMO_MODE ? MOCK_TENANTS : [],
   serviceChargeInvoices: [],
   finAccounts: [],
   finJournalEntries: [],
@@ -236,6 +251,11 @@ export const useStore = create<AppState>((set, get) => ({
   checklistTemplates: [],
   reconciliationEntries: [],
   facilityVendorSLAs: [],
+  propertyUnits: DEMO_MODE ? MOCK_UNITS : [],
+  insurancePolicies: DEMO_MODE ? MOCK_INSURANCE : [],
+  packSections: DEMO_MODE ? MOCK_PACK_SECTIONS : [],
+  landlordPacks: DEMO_MODE ? MOCK_PACKS : [],
+  packItems: DEMO_MODE ? MOCK_PACK_ITEMS : [],
   activeRequestId: null,
   supabaseReady: false,
   saveError: null,
@@ -321,6 +341,12 @@ export const useStore = create<AppState>((set, get) => ({
       _unsubVendorFieldDefs = subscribeVendorFieldDefs(vendorFieldDefs => set({ vendorFieldDefs }));
       if (_unsubAssets) _unsubAssets();
       _unsubAssets = subscribeAssets(assets => set({ assets }));
+
+      subscribeInsurancePolicies(insurancePolicies => set({ insurancePolicies }));
+      subscribePackSections(packSections => set({ packSections }));
+      subscribeLandlordPacks(landlordPacks => set({ landlordPacks }));
+      subscribePackItems(packItems => set({ packItems }));
+      void import('../lib/tenancyRegistry').then(m => m.fetchPropertyUnits()).then(propertyUnits => set({ propertyUnits })).catch(() => undefined);
 
       set({ supabaseReady: true });
     } catch (e) {
@@ -721,6 +747,18 @@ export const useStore = create<AppState>((set, get) => ({
     const { currentUser } = get();
     if (!currentUser) return undefined;
     const siteId = get().activeSiteId ?? currentUser.siteId;
+    if (DEMO_MODE) {
+      const next = get().faultReports.length + 1;
+      const saved = {
+        id: `dflt-${Date.now()}`, faultNumber: `FLT-${String(next).padStart(5, '0')}`,
+        siteId: data.siteId ?? siteId, title: data.title ?? '', description: data.description ?? '',
+        category: data.category ?? 'General', location: data.location, assetId: data.assetId, assetName: data.assetName,
+        priority: data.priority ?? 'medium', status: 'open', reportedBy: currentUser.id, reportedByName: currentUser.name,
+        photoUrl: data.photoUrl, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
+      } as FaultReport;
+      set(state => ({ faultReports: [saved, ...state.faultReports] }));
+      return saved;
+    }
     const saved = await createFaultReport({
       ...data,
       siteId: data.siteId ?? siteId,
@@ -789,6 +827,80 @@ export const useStore = create<AppState>((set, get) => ({
   deleteTenant: async (id) => {
     await deleteTenant(id);
     set(state => ({ tenants: state.tenants.filter(item => item.id !== id) }));
+  },
+
+  saveInsurance: async (policy) => {
+    if (DEMO_MODE) {
+      const nowIso = new Date().toISOString();
+      set(state => {
+        const existing = policy.id ? state.insurancePolicies.find(p => p.id === policy.id) : undefined;
+        const row: InsurancePolicy = {
+          id: policy.id ?? `ip-${Date.now()}`, siteId: policy.siteId, tenantId: policy.tenantId,
+          unitLabel: policy.unitLabel ?? '', insuredParty: policy.insuredParty ?? '', insurer: policy.insurer,
+          broker: policy.broker ?? '', policyType: policy.policyType ?? 'property', policyNumber: policy.policyNumber ?? '',
+          premium: policy.premium ?? 0, sumInsured: policy.sumInsured ?? 0, startDate: policy.startDate, expiryDate: policy.expiryDate,
+          policyUrl: policy.policyUrl, claimsStatus: policy.claimsStatus ?? 'none', notes: policy.notes ?? '',
+          createdAt: existing?.createdAt ?? nowIso, updatedAt: nowIso,
+        };
+        return { insurancePolicies: [...state.insurancePolicies.filter(p => p.id !== row.id), row] };
+      });
+      return;
+    }
+    await saveInsurancePolicy(policy);
+  },
+  deleteInsurance: async (id) => {
+    set(state => ({ insurancePolicies: state.insurancePolicies.filter(p => p.id !== id) }));
+    if (!DEMO_MODE) await deleteInsurancePolicy(id);
+  },
+  savePackSectionCfg: async (section) => {
+    if (DEMO_MODE) {
+      set(state => {
+        const found = state.packSections.find(s => s.id === section.id || (s.siteId === section.siteId && s.key === section.key));
+        const row: LandlordPackSection = {
+          id: section.id ?? found?.id ?? `ps-${Date.now()}`, siteId: section.siteId, key: section.key, label: section.label,
+          ownerRole: section.ownerRole ?? found?.ownerRole ?? 'facility_manager', dueDay: section.dueDay ?? found?.dueDay ?? 5,
+          enabled: section.enabled ?? true, sort: section.sort ?? found?.sort ?? state.packSections.length + 1,
+        };
+        return { packSections: [...state.packSections.filter(s => s.id !== row.id), row].sort((a, b) => a.sort - b.sort) };
+      });
+      return;
+    }
+    await savePackSection(section);
+  },
+  savePackEntry: async (item) => {
+    if (DEMO_MODE) {
+      const nowIso = new Date().toISOString();
+      set(state => {
+        const found = state.packItems.find(i => i.siteId === item.siteId && i.period === item.period && i.sectionId === item.sectionId);
+        const row: LandlordPackItem = {
+          id: found?.id ?? `pi-${Date.now()}`, siteId: item.siteId, period: item.period, sectionId: item.sectionId,
+          status: item.status ?? found?.status ?? 'pending', note: item.note ?? found?.note ?? '', fileUrl: item.fileUrl ?? found?.fileUrl,
+          autoData: item.autoData ?? found?.autoData, submittedBy: item.submittedBy ?? found?.submittedBy, submittedAt: item.submittedAt ?? found?.submittedAt,
+          approvedBy: item.approvedBy ?? found?.approvedBy, approvedAt: item.approvedAt ?? found?.approvedAt,
+          createdAt: found?.createdAt ?? nowIso, updatedAt: nowIso,
+        };
+        return { packItems: [...state.packItems.filter(i => i.id !== row.id), row] };
+      });
+      return;
+    }
+    await savePackItem(item);
+  },
+  savePack: async (pack) => {
+    if (DEMO_MODE) {
+      const nowIso = new Date().toISOString();
+      set(state => {
+        const found = state.landlordPacks.find(p => p.siteId === pack.siteId && p.period === pack.period);
+        const row: LandlordPack = {
+          id: found?.id ?? `pk-${Date.now()}`, siteId: pack.siteId, period: pack.period,
+          status: pack.status ?? found?.status ?? 'open', coverNote: pack.coverNote ?? found?.coverNote ?? '',
+          compiledUrl: pack.compiledUrl ?? found?.compiledUrl, issuedBy: pack.issuedBy ?? found?.issuedBy, issuedAt: pack.issuedAt ?? found?.issuedAt,
+          createdAt: found?.createdAt ?? nowIso, updatedAt: nowIso,
+        };
+        return { landlordPacks: [...state.landlordPacks.filter(p => p.id !== row.id), row] };
+      });
+      return;
+    }
+    await saveLandlordPack(pack);
   },
 
   createJobCompletion: async (data) => {

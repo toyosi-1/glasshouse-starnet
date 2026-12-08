@@ -63,6 +63,20 @@ const IctDashboard = lazy(() => import('./pages/ict/IctDashboard'));
 const IctSystemHealth = lazy(() => import('./pages/ict/IctSystemHealth'));
 
 const RequestDetail = lazy(() => import('./pages/shared/RequestDetail'));
+
+const TenantPortal = lazy(() => import('./pages/portal/TenantPortal'));
+const PortalReportFault = lazy(() => import('./pages/portal/PortalMisc').then(m => ({ default: m.PortalReportFault })));
+const PortalRequests = lazy(() => import('./pages/portal/PortalMisc').then(m => ({ default: m.PortalRequests })));
+const LandlordPortal = lazy(() => import('./pages/portal/LandlordPortal'));
+const LandlordRisk = lazy(() => import('./pages/portal/LandlordPortal').then(m => ({ default: m.LandlordRisk })));
+const LandlordPackView = lazy(() => import('./pages/portal/LandlordPortal').then(m => ({ default: m.LandlordPackView })));
+const LeaseRegistry = lazy(() => import('./pages/portal/LeasingPages').then(m => ({ default: m.LeaseRegistry })));
+const StackingPlan = lazy(() => import('./pages/portal/LeasingPages').then(m => ({ default: m.StackingPlan })));
+const LegalDashboard = lazy(() => import('./pages/portal/LegalPages'));
+const InsuranceRegister = lazy(() => import('./pages/portal/LegalPages').then(m => ({ default: m.InsuranceRegister })));
+const PackManager = lazy(() => import('./pages/portal/PackManager'));
+const MDDashboard = lazy(() => import('./pages/portal/MDPages'));
+const MDExports = lazy(() => import('./pages/portal/MDPages').then(m => ({ default: m.MDExports })));
 const FaultLog = lazy(() => import('./pages/shared/FaultLog'));
 const SupportTickets = lazy(() => import('./pages/shared/SupportTickets'));
 const FormLibrary = lazy(() => import('./pages/shared/FormLibrary'));
@@ -78,6 +92,10 @@ const ROLE_ROUTES: Record<UserRole, string> = {
   procurement: '/procurement',
   supervisor: '/supervisor',
   finance: '/finance',
+  tenant: '/tenant',
+  landlord: '/landlord',
+  legal: '/legal',
+  md: '/md',
   admin: '/admin',
   ict_admin: '/ict',
   technician: '/technician',
@@ -253,6 +271,44 @@ export default function App() {
         </Route>
 
         {/* Technician */}
+        <Route path="/tenant" element={
+          <ProtectedRoute role="tenant"><Layout /></ProtectedRoute>
+        }>
+          <Route index element={<TenantPortal />} />
+          <Route path="report" element={<PortalReportFault />} />
+          <Route path="requests" element={<PortalRequests />} />
+        </Route>
+
+        <Route path="/landlord" element={
+          <ProtectedRoute role="landlord"><Layout /></ProtectedRoute>
+        }>
+          <Route index element={<LandlordPortal />} />
+          <Route path="leasing" element={<LeaseRegistry />} />
+          <Route path="risk" element={<LandlordRisk />} />
+          <Route path="pack" element={<LandlordPackView />} />
+          <Route path="report" element={<PortalReportFault />} />
+          <Route path="requests" element={<PortalRequests />} />
+        </Route>
+
+        <Route path="/legal" element={
+          <ProtectedRoute role="legal"><Layout /></ProtectedRoute>
+        }>
+          <Route index element={<LegalDashboard />} />
+          <Route path="insurance" element={<InsuranceRegister />} />
+          <Route path="leases" element={<LeaseRegistry />} />
+          <Route path="stacking" element={<StackingPlan />} />
+          <Route path="landlord-pack" element={<PackManager />} />
+        </Route>
+
+        <Route path="/md" element={
+          <ProtectedRoute role="md"><Layout /></ProtectedRoute>
+        }>
+          <Route index element={<MDDashboard />} />
+          <Route path="leasing" element={<LeaseRegistry allSites />} />
+          <Route path="packs" element={<LandlordPackView allSites />} />
+          <Route path="exports" element={<MDExports />} />
+        </Route>
+
         <Route path="/technician" element={
           <ProtectedRoute role="technician"><Layout /></ProtectedRoute>
         }>
