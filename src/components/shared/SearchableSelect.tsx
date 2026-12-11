@@ -106,12 +106,12 @@ export function SearchableSelect({ value, onChange, children, className = '', di
     <div ref={rootRef} className="relative">
       {hiddenSelect}
       <button ref={buttonRef} type="button" disabled={disabled} onClick={() => { setQuery(''); setHighlight(0); setOpen(o => { if (!o) measure(); return !o; }); }} onKeyDown={onKeyDown}
-        className={`${className} flex items-center justify-between gap-2 text-left disabled:opacity-60`} aria-haspopup="listbox" aria-expanded={open}>
+        className={`${className} ss-trigger flex items-center justify-between gap-2 text-left disabled:opacity-60`} aria-haspopup="listbox" aria-expanded={open}>
         <span className={`truncate ${current?.value === '' ? 'text-slate-400' : ''}`}>{current?.label ?? '—'}</span>
-        <ChevronDown size={14} className="shrink-0 text-slate-400" />
+        <ChevronDown size={14} className={`shrink-0 text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
       {open && rect && createPortal(
-        <div style={{ position: 'fixed', top: rect.top, left: rect.left, width: rect.width, maxHeight: rect.maxHeight }} className="z-[90] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl">
+        <div style={{ position: 'fixed', top: rect.top, left: rect.left, width: rect.width, maxHeight: rect.maxHeight }} className="z-[120] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl">
           <div className="flex items-center gap-2 border-b border-slate-100 px-3 py-2">
             <Search size={13} className="shrink-0 text-slate-400" />
             <input autoFocus value={query} onChange={e => { setQuery(e.target.value); setHighlight(0); }} onKeyDown={onKeyDown}

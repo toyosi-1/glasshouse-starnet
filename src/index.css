@@ -225,6 +225,8 @@
     padding-right: 30px;
   }
   .select:focus, .sel:focus { outline: none; border-color: var(--green); }
+  /* SearchableSelect renders its own chevron — strip the .select background arrow */
+  .ss-trigger { background-image: none; }
   textarea.input, textarea.inp, .ta { resize: vertical; min-height: 70px; line-height: 1.5; }
   .label { @apply block text-xs font-medium mb-1.5; color: var(--gh-text-2); font-size: 11.5px; }
   .label .req { color: var(--green); }
