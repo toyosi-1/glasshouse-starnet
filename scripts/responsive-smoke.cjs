@@ -3,6 +3,8 @@ const puppeteer = require('puppeteer');
 
 const widths = [320, 360, 375, 390, 414, 430, 768, 844, 1024, 1280, 1440];
 const cases = [
+  ['portal/LeasingPages#LeaseRegistry', 'admin', '/admin/leasing'],
+  ['portal/LeasingPages#StackingPlan', 'legal', '/legal/stacking'],
   ['ict/IctDashboard', 'ict_admin', '/ict'],
   ['admin/AdminAnalytics', 'admin', '/admin'],
   ['admin/AdminRequests', 'admin', '/admin/requests'],
@@ -156,11 +158,15 @@ const selectedCases = cases.filter(([file]) => !process.env.RESPONSIVE_FILTER ||
         const mock = await import('/src/data/mockData.ts');
         request.purchaseOrder = { ...mock.MOCK_REQUESTS.find(item => item.purchaseOrder).purchaseOrder, id: 'test-po', poNumber: 'PO-TEST-0001', requestId: request.id };
         window.testStore.setState({ currentUser: user, activeSiteId: site.id, sites: [site], users: [user, ...mock.MOCK_USERS.filter(item => item.id !== user.id).map(item => ({ ...item, siteId: site.id }))], vendors: mock.MOCK_VENDORS, assets: mock.MOCK_ASSETS.map(item => ({ ...item, siteId: site.id })), checklists: mock.MOCK_CHECKLISTS.map(item => ({ ...item, siteId: site.id })), treasury: mock.MOCK_TREASURY.map(item => ({ ...item, siteId: site.id })), faultReports: (mock.MOCK_FAULTS ?? []).map(item => ({ ...item, siteId: site.id })), ppmSchedules: [{ id: 'test-ppm', siteId: site.id, title: 'Generator servicing with a deliberately long maintenance description', description: 'Routine servicing and electrical inspection', frequencyMonths: 3, nextDueDate: '2027-01-01', lastDoneDate: '2026-10-01', status: 'scheduled', assignedTo: user.id, createdAt: '2026-01-01', updatedAt: '2026-01-01' }], requests: [request, { ...request, id: 'queued-request', requestNumber: 'PRP-TEST-0002', status: 'PO_GENERATED' }, { ...request, id: 'paid-request', requestNumber: 'PRP-TEST-0003', status: 'PAID', amountPaid: request.invoiceAmount, paidAt: '2026-11-02T00:00:00Z' }] });
-        const Component = (await import('/src/pages/' + file + '.tsx')).default;
+        if (file.startsWith('portal/LeasingPages')) window.testStore.setState({ tenants: mock.MOCK_TENANTS.map(t => ({ ...t, siteId: site.id })), propertyUnits: mock.MOCK_UNITS.map(u => ({ ...u, site_id: site.id })), serviceChargeInvoices: mock.MOCK_SERVICE_CHARGE_INVOICES.map(i => ({ ...i, siteId: site.id })) });
+        const [modulePath, exportName = 'default'] = file.split('#');
+        const Component = (await import('/src/pages/' + modulePath + '.tsx'))[exportName];
         const Header = (await import('/src/components/layout/TopBar.tsx')).default;
+        const AuthProvider = (await import('/src/lib/AuthContext.tsx')).AuthProvider;
         const h = window.testReact.createElement;
+        const content = file.startsWith('portal/LeasingPages') ? h(AuthProvider, null, h(Component)) : h(Component);
         window.mountResponsivePage = (key = '') => window.testRoot.render(h(window.testRouter.MemoryRouter, { key: file + path + key, initialEntries: [path] }, h(window.testRouter.Routes, null,
-          h(window.testRouter.Route, { path: file === 'shared/RequestDetail' ? '/request/:id' : file === 'finance/FinanceLedger' ? '/finance/ledger/*' : '*', element: h('div', { className: 'app-shell' }, h('div', { className: 'app-content' }, h(Header, { darkMode: false, onToggleTheme: () => {}, onOpenMenu: () => {} }), h('main', { className: 'app-main' }, h(Component)))) }))));
+          h(window.testRouter.Route, { path: file === 'shared/RequestDetail' ? '/request/:id' : file === 'finance/FinanceLedger' ? '/finance/ledger/*' : '*', element: h('div', { className: 'app-shell' }, h('div', { className: 'app-content' }, h(Header, { darkMode: false, onToggleTheme: () => {}, onOpenMenu: () => {} }), h('main', { className: 'app-main' }, content))) }))));
         window.mountResponsivePage();
       }, { file, role, path });
       await page.waitForFunction(() => document.querySelector('.app-main')?.innerText.length > 10).catch(error => { throw new Error(file + ': ' + (errors.slice(errorStart).join('; ') || error.message)); });
@@ -178,6 +184,27 @@ const selectedCases = cases.filter(([file]) => !process.env.RESPONSIVE_FILTER ||
           };
         });
         if (result.overflow) { failures++; console.error('FAIL', file, width, result.offenders); }
+      }
+      if (file === 'portal/LeasingPages#LeaseRegistry') {
+        const selectedTenant = await page.evaluate(() => {
+          const tenant = window.testStore.getState().tenants.find(t => window.testStore.getState().propertyUnits.some(u => u.current_tenant_id === t.id));
+          if (!tenant) return null;
+          const button = [...document.querySelectorAll('.app-main button[title]')].find(b => b.title.startsWith(tenant.name + ' ·'));
+          if (!button) throw new Error('Occupied space missing from stacking plan');
+          button.click(); return tenant.name;
+        });
+        assert.ok(selectedTenant, 'Lease fixture must include an occupied space');
+        await page.waitForFunction(name => [...document.querySelectorAll('aside h3')].some(h => h.textContent === name), {}, selectedTenant);
+        for (const section of ['Tenant accounts', 'Billing', 'Timeline', 'Vacancy', 'Lease register', 'Expiring', 'Overview']) {
+          const found = await page.evaluate(section => { const button = [...document.querySelectorAll('button')].find(b => b.textContent.trim() === section); if (!button) return false; button.click(); return true; }, section);
+          assert.ok(found, `Missing lease section: ${section}`);
+          await new Promise(resolve => setTimeout(resolve, 100));
+          for (const width of widths) {
+            await page.setViewport({ width, height: 900 });
+            const overflow = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1 || document.querySelector('.app-main').scrollWidth > document.querySelector('.app-main').clientWidth + 1);
+            if (overflow) { failures++; console.error('FAIL lease section', section, width); }
+          }
+        }
       }
       const actions = await page.evaluate(() => [...new Set([...document.querySelectorAll('.app-main button')].filter(button => !button.disabled && button.getClientRects().length).map(button => (button.textContent.trim() || button.getAttribute('title') || button.getAttribute('aria-label') || '').replace(/\s+/g, ' ')).filter(label => /^(Add|New|Edit|Create|Record|View|Manage|Log|Set|Adjust|Allocate|Assign)\b/i.test(label)))].slice(0, 5));
       for (const [index, action] of actions.entries()) {
