@@ -11,8 +11,9 @@ export const periodLabel = (period: string) => {
   return new Date(y, (m ?? 1) - 1, 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
 };
 
-export const currentPeriod = () => new Date().toISOString().slice(0, 7);
-export const prevPeriod = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth() - 1, 1).toISOString().slice(0, 7); };
+const toPeriod = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+export const currentPeriod = () => toPeriod(new Date());
+export const prevPeriod = () => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 1); return toPeriod(d); };
 
 export function useScopeSiteId() {
   const { currentUser, activeSiteId, sites } = useStore();

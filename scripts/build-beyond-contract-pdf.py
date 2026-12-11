@@ -21,13 +21,16 @@ S = {
 def B(t): return Paragraph(f'• {t}', S['bullet'])
 def P(t, s='body'): return Paragraph(t, S[s])
 
+# The client party named on the agreement this document references.
+CLIENT_ORG = 'Propel Properties and Facilities Services Limited'
+
 doc = SimpleDocTemplate(str(OUT), pagesize=A4, leftMargin=18*mm, rightMargin=18*mm, topMargin=16*mm, bottomMargin=16*mm,
                         title='GlassHouse — Delivered Beyond Contracted Scope', author='Starnet Communications')
 E = []
 E.append(P('GlassHouse ERP Platform', 'title'))
 E.append(Spacer(1, 1.5*mm))
 E.append(P('Functionality delivered beyond the contracted scope', 'body'))
-E.append(P('Starnet Communications Limited · Propel Properties and Facilities Services Limited<br/>'
+E.append(P(f'Starnet Communications Limited · {CLIENT_ORG}<br/>'
            'Reference: Software Development, Deployment and Maintenance Agreement · November 2026', 'sub'))
 E.append(Spacer(1, 3*mm)); E.append(HRFlowable(width='100%', color=LINE, thickness=0.7)); E.append(Spacer(1, 2.5*mm))
 E.append(P('The Agreement defines its scope in Schedule 1 and states that anything not expressly listed there is '

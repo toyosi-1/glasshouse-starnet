@@ -26,6 +26,12 @@ npx supabase functions logs manage-staff --tail
 npx update-browserslist-db@latest
 ```
 
+## Multi-tenant (leased deployments)
+- `src/tenants.json` is the tenant registry: one entry per client — slug, display name, `hosts`, `supabaseUrl`, `supabaseKey` (publishable/anon key only; it is public by design, never a service-role key), and optional `portals` (the leased dashboards: `admin, fm, tech, sup, fin, proc, ll, ten, legal, ict`; omit to enable all).
+- `src/lib/tenant.ts` resolves the tenant synchronously at boot: exact `hosts` match → `<slug>.glasshouse.app`-style subdomain → dev-only `?tenant=<slug>`/`localStorage('glasshouse-tenant')` override → env-var fallback with all portals enabled. `src/lib/supabase.ts` builds the client from the resolved tenant; the auth `storageKey` is scoped per tenant slug.
+- `portalEnabled(role)` maps `UserRole` → portal key; `App.tsx` `ProtectedRoute` renders a "Portal not enabled" screen when the role's portal is not in the subscription.
+- Adding a client = registry entry + redeploy (static registry now; a central registry project is the future upgrade). Provisioning steps: `docs/client-onboarding-runbook.md`. Each client's schema is identical — migrations must run against every tenant project, so keep them idempotent.
+
 ## Netlify deployment
 - Active production site: `glasshouse-erp-propel` (`https://glasshouse-erp-propel.netlify.app`), site id `2e830550-1a9d-473e-a9bb-dc26c540a28e`, owned by `cardojay1@gmail.com` (cardojay1's team).
 - The repo's linked site is still the old `glasshouse-erp` project (no deploy access) — always pass `--site` explicitly.
@@ -132,7 +138,7 @@ Notification UI checks: with the same dev server running, use `node scripts/noti
 
 ## Facility bills, part payments and Zoho export (migration 20261121000000)
 - `record_facility_payment` posts one `facility_bill` journal per request (id `jb_<request id>`, no `FB-<PO number or request ref>`) with its first payment: DR expense full invoice / CR AP `acc_2000`. Each instalment is a `payment` journal: DR AP gross / CR bank `acc_1100` net / CR WHT `acc_2110`. Never debit expense per instalment again. Budget figures still come from `facility_budget_payments`. A voided facility bill blocks further payments rather than silently re-posting.
-- Finance staff import Propel CSVs into Zoho Books. Advanced mode → Import/Export → "Export for Zoho Books" (`src/lib/zohoExport.ts`): Bills CSV = one row per approved/paid PO for the full invoice (bill date = PO issue date, Nigeria time); Payments Made CSV = one row per instalment applied to that bill number (Amount = net cash, Withholding Tax, Amount Applied = gross). Import bills before payments; use the date range for incremental exports. Records already in Zoho are not changed by Propel.
+- Finance staff import Glasshouse CSVs into Zoho Books. Advanced mode → Import/Export → "Export for Zoho Books" (`src/lib/zohoExport.ts`): Bills CSV = one row per approved/paid PO for the full invoice (bill date = PO issue date, Nigeria time); Payments Made CSV = one row per instalment applied to that bill number (Amount = net cash, Withholding Tax, Amount Applied = gross). Import bills before payments; use the date range for incremental exports. Records already in Zoho are not changed by Glasshouse.
 - `node scripts/facility-bill-payment-db-test.cjs` checks the posting in PGlite. With Vite running, `node scripts/zoho-export-smoke.cjs` (optionally `ZOHO_TIMEZONE=Africa/Lagos`) checks CSV contents, quoting, date filtering and layout with mocked data.
 
 ## Finance ledger integrity rules (migration 20261113000000)
@@ -195,7 +201,21 @@ Notification UI checks: with the same dev server running, use `node scripts/noti
 - `node scripts/finance-import-preflight-test.cjs` exercises synthetic documented-style Zoho fixtures, not actual company exports. With Vite running, `node scripts/finance-import-review-smoke.cjs` mounts the actual UI with mocked database calls and checks the no-write validation gate, changed-setting invalidation, custom text, drafts, duplicate/unbalanced rejection, partial runtime failure and loaded-form widths. Also run workbook/audit tests, `accounting-export-pagination-smoke.cjs`, lint/build and FinanceLedger/FinImport responsive checks. No live accounting data is written by these tests.
 
 ## Client manual
-- `python3 scripts/build-client-manual.py` generates `Propel-WMS-Client-User-Manual.docx` with python-docx. Keep release/integration status accurate when regenerating. Do not overwrite client edits without checking.
+- `python3 scripts/build-client-manual.py` generates `Glasshouse-WMS-Client-User-Manual.docx` with python-docx. Per-client values (`PLATFORM_URL`, `CLIENT_ORG`) are constants at the top of the script. Keep release/integration status accurate when regenerating. Do not overwrite client edits without checking.
+
+
+## Asset repair-cost & lifecycle analytics (migration 20261231000001)
+- `assets.purchase_price` (numeric, nullable) is the baseline for repair-spend %. Applied remotely. Renamed from `20261209000000_asset_purchase_price.sql` — that timestamp was already taken by `system_usage_monitor`.
+- `src/lib/assetLifecycle.ts` owns `assessAsset(asset)`: spend % bands (<20 healthy, 20–49 maintenance review, 50–69 under observation, ≥70 retire/replace), age since purchase, shelf-life context (`lifeUsedPct`, early/late verdicts). `BAND_TONE` maps bands to chip/bar colours.
+- FMAssets shows a Lifecycle strip per card (progress bar with 20/50/70 ticks) and a "lifecycle flags" count in the subtitle. Purchase price + shelf life are editable in the register/edit form; both optional — cards without price show an "add purchase price" hint.
+
+
+## Demo-mode data coverage
+- `mockData.ts` seeds every store slice: users, sites, vendors, assets, requests, checklists, treasury, faults, tenants, units, insurance, packs, PPM schedules, incidents, petty cash, support tickets, job completions, checklist templates, vendor SLAs/field defs, reconciliation, service-charge invoices, the full finance ledger (accounts/journal+lines/contacts/items/documents/budgets/recurring/activity), bank statements+lines, and per-user `MOCK_NOTIFICATIONS`.
+- Modules that bypass the store and query Supabase directly have `DEMO`/`DEMO_MODE` branches returning fixtures backed by mutable in-memory state (writes mutate the fixture so the UI stays interactive): `facilityFinance.ts`, `companyFinance.ts`, `financeAdminRequests.ts`, `formSubmissions.ts`, `assetDocuments.ts`, `tenantDocuments.ts`, `incidentReports.ts`, `db.ts` (fm_reports fetch/save). TopBar seeds `MOCK_NOTIFICATIONS` per user instead of subscribing.
+- `FMDailyWalk` generates checklist instances locally in demo mode via `buildChecklistInstance` + `useStore.setState` (idempotent — StrictMode-safe), never `createChecklistIfMissing` (real DB write → RLS 401).
+- Demo doc downloads serve real files from `public/forms/` (e.g. certificate-of-job-completion.pdf).
+- Requests carry `budgetCategoryId`/`budgetLineItemId` so facility-budget committed spend renders; PAID requests need `paidAt` in the current month for `getSiteMonthSpend`.
 
 ## Pending before launch
 - Create the first ICT administrator account via Supabase Auth + `profiles` record.

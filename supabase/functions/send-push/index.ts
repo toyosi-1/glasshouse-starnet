@@ -21,7 +21,7 @@ Deno.serve(async (request) => {
   const profileId = String(body?.profileId ?? '');
   if (!profileId) return new Response('profileId required', { status: 400 });
 
-  webpush.setVapidDetails('mailto:support@propelpfm.com', publicKey, privateKey);
+  webpush.setVapidDetails('mailto:starnetcommunicationsltd@gmail.com', publicKey, privateKey);
   const admin = createClient(url, serviceKey);
   const { data: subs } = await admin.from('push_subscriptions').select('id, endpoint, p256dh, auth').eq('profile_id', profileId);
   if (!subs?.length) return new Response(JSON.stringify({ sent: 0 }), { headers: { 'Content-Type': 'application/json' } });

@@ -5,6 +5,10 @@ from docx.enum.text import WD_ALIGN_PARAGRAPH
 
 OUT = Path.home() / 'Downloads' / 'Glasshouse-Facilities-Management-Platform-Proposal.docx'
 
+# Per-client values: the organisation this proposal is addressed to and its platform address.
+PLATFORM_URL = 'https://propelwms.com'
+CLIENT_ORG = 'Propel Properties & Facilities Services Ltd.'
+
 doc = Document()
 for section in doc.sections:
     section.top_margin = Inches(0.9)
@@ -61,7 +65,7 @@ p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
 r = p.add_run('Product Proposal'); r.font.size = Pt(13); r.italic = True
 para('', space_after=180)
 p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-r = p.add_run('Propel Properties & Facilities Services Ltd.'); r.font.size = Pt(11)
+r = p.add_run(CLIENT_ORG); r.font.size = Pt(11)
 p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
 r = p.add_run('November 2026'); r.font.size = Pt(10); r.font.color.rgb = RGBColor(0x64, 0x74, 0x8B)
 doc.add_page_break()
@@ -70,7 +74,7 @@ doc.add_page_break()
 h('1. Executive Summary')
 para('Glasshouse is a purpose-built facilities management platform designed for organisations that operate one or more buildings and need maintenance, vendors, budgets and staff activity to run through a single, auditable system rather than phone calls, paper forms and scattered spreadsheets.')
 para('Every action on the platform is tied to a named staff member and a specific facility. Maintenance requests move through a controlled workflow — from the Facility Manager, through procurement and supervision, to payment — with each step recorded, timestamped and attributable. Nothing happens anonymously, and nothing disappears.')
-para('The platform is live and in daily use. It is accessed through any modern browser at https://propelwms.com and can also be installed on phones and tablets as a progressive web app.')
+para(f'The platform is live and in daily use. It is accessed through any modern browser at {PLATFORM_URL} and can also be installed on phones and tablets as a progressive web app.')
 
 h('2. The Problem It Solves')
 bullets([
@@ -132,7 +136,7 @@ bullets([
 
 h('7. Technical Snapshot')
 bullets([
-    'Cloud-hosted web application; works in any modern browser at propelwms.com.',
+    f'Cloud-hosted web application; works in any modern browser at {PLATFORM_URL}.',
     'Installable progressive web app (PWA) for Android, iOS and desktop.',
     'Secure per-user accounts with role-based access control and row-level data security.',
     'Real-time updates — dashboards and queues refresh live as records change.',
@@ -144,8 +148,8 @@ para('Onboarding is straightforward: facilities are created, staff are invited b
 para('To arrange a walkthrough or discuss how Glasshouse maps to your own facilities and approval structure, please contact the team.', space_after=4)
 
 rule()
-para('GLASSHOUSE — Facilities Management & Operations Platform · propelwms.com', size=9, align=WD_ALIGN_PARAGRAPH.CENTER)
-para('Propel Properties & Facilities Services Ltd.', size=9, align=WD_ALIGN_PARAGRAPH.CENTER)
+para(f'GLASSHOUSE — Facilities Management & Operations Platform · {PLATFORM_URL}', size=9, align=WD_ALIGN_PARAGRAPH.CENTER)
+para(CLIENT_ORG, size=9, align=WD_ALIGN_PARAGRAPH.CENTER)
 
 doc.save(OUT)
 print(f'Saved: {OUT}')

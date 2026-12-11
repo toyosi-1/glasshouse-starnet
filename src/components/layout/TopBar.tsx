@@ -4,6 +4,8 @@ import { Bell, Building2, LifeBuoy, Menu, Moon, Search, Sun, X } from 'lucide-re
 import { useStore, reportSaveError } from '../../store/useStore';
 import { ROLE_LABELS, getUserSiteIds } from '../../utils/helpers';
 import { markNotificationRead, subscribeNotifications, type AppNotification } from '../../lib/db';
+import { DEMO_MODE } from '../../lib/AuthContext';
+import { MOCK_NOTIFICATIONS } from '../../data/mockData';
 import { enablePushNotifications, getPushSubscription, pushSupported } from '../../lib/push';
 import { SearchableSelect } from '../shared/SearchableSelect';
 
@@ -37,6 +39,7 @@ export default function TopBar({ darkMode, onToggleTheme, onOpenMenu }: TopBarPr
   const profileId = currentUser?.id;
   useEffect(() => {
     if (!profileId) return;
+    if (DEMO_MODE) { setStoredNotifications(MOCK_NOTIFICATIONS[profileId] ?? []); return; }
     const storageKey = `notification-popups:${profileId}`;
     let seen = new Set<string>();
     try { seen = new Set(JSON.parse(sessionStorage.getItem(storageKey) ?? '[]')); } catch { seen = new Set(); }

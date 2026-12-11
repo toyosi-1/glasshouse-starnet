@@ -1,16 +1,34 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from './supabase';
+import {
+  MOCK_FACILITY_CATEGORIES, MOCK_FACILITY_LINE_ITEMS, MOCK_FACILITY_ALLOCATIONS,
+  MOCK_FACILITY_ITEM_ALLOCATIONS, MOCK_FACILITY_PAYMENTS,
+} from '../data/mockData';
 
 import type { FacilityCategory, FacilityAllocation, FacilityLineItem, FacilityLineItemAllocation, FacilityPayment } from './facilityBudget';
 export { categoryBalance, lineItemBalance } from './facilityBudget';
 export type { FacilityCategory, FacilityAllocation, FacilityLineItem, FacilityLineItemAllocation, FacilityPayment } from './facilityBudget';
 interface FacilityFinanceData { categories: FacilityCategory[]; lineItems: FacilityLineItem[]; allocations: FacilityAllocation[]; itemAllocations: FacilityLineItemAllocation[]; payments: FacilityPayment[] }
 const empty: FacilityFinanceData = { categories: [], lineItems: [], allocations: [], itemAllocations: [], payments: [] };
+
+const DEMO = import.meta.env.DEV && import.meta.env.VITE_ENABLE_DEMO_MODE === 'true';
+let demoState: FacilityFinanceData | null = null;
+const demoData = (): FacilityFinanceData => {
+  if (!demoState) demoState = {
+    categories: MOCK_FACILITY_CATEGORIES.map(c => ({ ...c })),
+    lineItems: MOCK_FACILITY_LINE_ITEMS.map(i => ({ ...i })),
+    allocations: MOCK_FACILITY_ALLOCATIONS.map(a => ({ ...a })),
+    itemAllocations: MOCK_FACILITY_ITEM_ALLOCATIONS.map(a => ({ ...a })),
+    payments: MOCK_FACILITY_PAYMENTS.map(pay => ({ ...pay })),
+  };
+  return demoState;
+};
 export function useFacilityFinance() {
   const [data, setData] = useState<FacilityFinanceData>(empty);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const refresh = useCallback(async () => {
+    if (DEMO) { setData(demoData()); setLoading(false); return; }
     const [categories, lineItems, allocations, itemAllocations, payments] = await Promise.all([
       supabase.from('facility_budget_categories').select('*').order('sort_order').order('name'),
       supabase.from('facility_budget_line_items').select('*').order('code'),
@@ -27,6 +45,7 @@ export function useFacilityFinance() {
     let active = true;
     const load = () => { if (active) void refresh(); };
     load();
+    if (DEMO) return () => { active = false; };
     const channel = supabase.channel(`facility-finance-${crypto.randomUUID()}`);
     for (const table of ['facility_budget_categories', 'facility_budget_line_items', 'facility_budget_allocations', 'facility_budget_line_item_allocations', 'facility_budget_payments']) channel.on('postgres_changes', { event: '*', schema: 'public', table }, load);
     channel.subscribe();
@@ -65,10 +84,24 @@ export function useSiteBudgets(): Map<string, SiteBudget> {
   return map;
 }
 export async function saveFacilityCategory(siteId: string, name: string, id?: string, active = true, accountId?: string) {
+  if (DEMO) {
+    const cats = demoData().categories;
+    const row = { id: id ?? `fbc-demo-${Date.now()}`, site_id: siteId, name: name.trim(), active, account_id: accountId || undefined };
+    const idx = cats.findIndex(c => c.id === row.id);
+    if (idx >= 0) cats[idx] = { ...cats[idx], ...row }; else cats.push(row);
+    return;
+  }
   const { error } = await supabase.from('facility_budget_categories').upsert({ ...(id ? { id } : {}), site_id: siteId, name: name.trim(), active, account_id: accountId || null });
   if (error) throw new Error(error.message);
 }
 export async function saveFacilityLineItem(item: { id?: string; categoryId: string; siteId: string; code: string; name: string; itemType: string; sourceBudgetLine?: string; active?: boolean; accountId?: string }) {
+  if (DEMO) {
+    const items = demoData().lineItems;
+    const row: FacilityLineItem = { id: item.id ?? `fli-demo-${Date.now()}`, category_id: item.categoryId, site_id: item.siteId, code: item.code.trim().toUpperCase(), name: item.name.trim(), item_type: item.itemType.trim(), source_budget_line: item.sourceBudgetLine?.trim() || undefined, account_id: item.accountId || undefined, active: item.active ?? true };
+    const idx = items.findIndex(i => i.id === row.id);
+    if (idx >= 0) items[idx] = { ...items[idx], ...row }; else items.push(row);
+    return;
+  }
   const { error } = await supabase.from('facility_budget_line_items').upsert({
     ...(item.id ? { id: item.id } : {}),
     category_id: item.categoryId,
@@ -83,22 +116,51 @@ export async function saveFacilityLineItem(item: { id?: string; categoryId: stri
   if (error) throw new Error(error.message);
 }
 export async function saveFacilityBudget(categoryId: string, startYear: number, startMonth: number, months: number[]) {
+  if (DEMO) {
+    const allocs = demoData().allocations;
+    months.forEach((amount, i) => {
+      let y = startYear, m = startMonth + i;
+      while (m > 12) { m -= 12; y += 1; }
+      const row = { category_id: categoryId, year: y, month: m, amount };
+      const idx = allocs.findIndex(a => a.category_id === categoryId && a.year === y && a.month === m);
+      if (idx >= 0) allocs[idx] = row; else allocs.push(row);
+    });
+    return;
+  }
   const { error } = await supabase.rpc('save_facility_budget', { p_category_id: categoryId, p_start_year: startYear, p_start_month: startMonth, p_months: months });
   if (error) throw new Error(error.message);
 }
 export async function saveFacilityLineItemBudget(lineItemId: string, startYear: number, startMonth: number, months: number[]) {
+  if (DEMO) {
+    const allocs = demoData().itemAllocations;
+    months.forEach((amount, i) => {
+      let y = startYear, m = startMonth + i;
+      while (m > 12) { m -= 12; y += 1; }
+      const row = { line_item_id: lineItemId, year: y, month: m, amount };
+      const idx = allocs.findIndex(a => a.line_item_id === lineItemId && a.year === y && a.month === m);
+      if (idx >= 0) allocs[idx] = row; else allocs.push(row);
+    });
+    return;
+  }
   const { error } = await supabase.rpc('save_facility_line_item_budget', { p_line_item_id: lineItemId, p_start_year: startYear, p_start_month: startMonth, p_months: months });
   if (error) throw new Error(error.message);
 }
 export async function deleteFacilityLineItem(id: string) {
+  if (DEMO) { const d = demoData(); d.lineItems = d.lineItems.filter(i => i.id !== id); return; }
   const { error } = await supabase.from('facility_budget_line_items').delete().eq('id', id);
   if (error) throw new Error(error.message);
 }
 export async function deleteFacilityCategory(id: string) {
+  if (DEMO) { const d = demoData(); d.categories = d.categories.filter(c => c.id !== id); return; }
   const { error } = await supabase.from('facility_budget_categories').delete().eq('id', id);
   if (error) throw new Error(error.message);
 }
 export async function recordFacilityPayment(requestId: string, categoryId: string, paidOn: string, reference: string, receiptUrl?: string, amount?: number) {
+  if (DEMO) {
+    const gross = amount ?? 0;
+    demoData().payments.push({ id: `fp-demo-${Date.now()}`, request_id: requestId, category_id: categoryId, site_id: '', paid_on: paidOn, gross_amount: gross, tax_amount: 0, net_amount: gross, reference, receipt_url: receiptUrl, recorded_by: 'demo' });
+    return;
+  }
   const { error } = await supabase.rpc('record_facility_payment', { p_request_id: requestId, p_category_id: categoryId, p_paid_on: paidOn, p_reference: reference, p_receipt_url: receiptUrl ?? null, p_amount: amount ?? null });
   if (error) throw new Error(error.message);
 }

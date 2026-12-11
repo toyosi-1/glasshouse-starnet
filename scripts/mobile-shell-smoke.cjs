@@ -74,7 +74,7 @@ const roles = ['facility_manager', 'procurement', 'supervisor', 'finance', 'admi
       }
       await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
       await page.waitForFunction(() => document.querySelector('.app-sidebar').getBoundingClientRect().right <= 1);
-      if (role === 'facility_manager') await page.screenshot({ path: '/tmp/propel-mobile-fm-audit.png' });
+      if (role === 'facility_manager') await page.screenshot({ path: '/tmp/glasshouse-mobile-fm-audit.png' });
       await page.tap('[aria-label="Open navigation"]');
       await page.waitForSelector('.app-sidebar.open');
       assert.equal(await page.evaluate(() => document.querySelector('.app-sidebar').contains(document.activeElement)), true); checks++;

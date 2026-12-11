@@ -97,7 +97,6 @@ export const ROLE_LABELS: Record<UserRole, string> = {
   tenant: 'Tenant',
   landlord: 'Landlord',
   legal: 'Legal',
-  md: 'Managing Director',
 };
 
 export const ROLE_COLORS: Record<UserRole, string> = {
@@ -111,7 +110,6 @@ export const ROLE_COLORS: Record<UserRole, string> = {
   tenant: 'bg-sky-100 text-sky-700',
   landlord: 'bg-emerald-800 text-emerald-50',
   legal: 'bg-violet-100 text-violet-700',
-  md: 'bg-amber-100 text-amber-800',
 };
 
 export const TAX_LABELS = {

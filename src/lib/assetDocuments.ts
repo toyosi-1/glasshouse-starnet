@@ -20,7 +20,26 @@ export function prepareAssetUpload(assetId: string, profileId: string, file: Fil
   return { assetId, path: `${assetId}/${profileId}/${crypto.randomUUID()}.${extension}`, file, contentType, uploaded: false };
 }
 
+const DEMO = import.meta.env.DEV && import.meta.env.VITE_ENABLE_DEMO_MODE === 'true';
+const demoDays = (d: number) => new Date(Date.now() - d * 86400000).toISOString();
+let demoDocs: AssetDocument[] | null = null;
+const demoDocuments = (): AssetDocument[] => {
+  if (!demoDocs) demoDocs = [
+    { id: 'ad1', asset_id: 'a1', name: 'Perkins 500KVA — commissioning certificate.pdf', storage_path: 'demo/a1-commissioning.pdf', mime_type: 'application/pdf', byte_size: 482113, created_by: 'u1', created_at: demoDays(1700) },
+    { id: 'ad2', asset_id: 'a1', name: 'Purchase invoice — SwiftGen ₦8.5M.pdf', storage_path: 'demo/a1-invoice.pdf', mime_type: 'application/pdf', byte_size: 231004, created_by: 'u1', created_at: demoDays(1700) },
+    { id: 'ad3', asset_id: 'a2', name: 'Carrier chiller — installation & commissioning report.pdf', storage_path: 'demo/a2-commissioning.pdf', mime_type: 'application/pdf', byte_size: 614200, created_by: 'u1', created_at: demoDays(2100) },
+    { id: 'ad4', asset_id: 'a5', name: 'Otis lift — purchase & installation contract.pdf', storage_path: 'demo/a5-contract.pdf', mime_type: 'application/pdf', byte_size: 893402, created_by: 'u6', created_at: demoDays(2800) },
+    { id: 'ad5', asset_id: 'a5', name: 'Lift maintenance log — last 12 months.xlsx', storage_path: 'demo/a5-log.xlsx', mime_type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', byte_size: 98411, created_by: 'u1', created_at: demoDays(40) },
+    { id: 'ad6', asset_id: 'a6', name: 'Daikin VRV — warranty certificate.pdf', storage_path: 'demo/a6-warranty.pdf', mime_type: 'application/pdf', byte_size: 155990, created_by: 'u1', created_at: demoDays(660) },
+  ];
+  return demoDocs;
+};
+
 export async function uploadAssetDocument(attempt: AssetUpload): Promise<void> {
+  if (DEMO) {
+    demoDocuments().unshift({ id: `ad-demo-${Date.now()}`, asset_id: attempt.assetId, name: attempt.file.name, storage_path: `demo/${attempt.path}`, mime_type: attempt.contentType, byte_size: attempt.file.size, created_by: 'demo', created_at: new Date().toISOString() });
+    return;
+  }
   if (!attempt.uploaded) {
     const { error } = await supabase.storage.from('asset-documents').upload(attempt.path, attempt.file, { contentType: attempt.contentType, upsert: false });
     if (error && String((error as { statusCode?: string }).statusCode) !== '409') throw error;
@@ -32,12 +51,14 @@ export async function uploadAssetDocument(attempt: AssetUpload): Promise<void> {
 }
 
 export async function fetchAssetDocuments(assetId: string): Promise<AssetDocument[]> {
+  if (DEMO) return demoDocuments().filter(d => d.asset_id === assetId);
   const { data, error } = await supabase.from('asset_documents').select('*').eq('asset_id', assetId).order('created_at', { ascending: false });
   if (error) throw error;
   return data ?? [];
 }
 
 export async function assetDocumentDownload(document: AssetDocument): Promise<string> {
+  if (DEMO) return '/forms/certificate-of-job-completion.pdf';
   const { data, error } = await supabase.storage.from('asset-documents').createSignedUrl(document.storage_path, 300, { download: document.name });
   if (error) throw error;
   return data.signedUrl;

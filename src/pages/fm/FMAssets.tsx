@@ -3,7 +3,8 @@ import AssetDocuments from '../../components/shared/AssetDocuments';
 import { downloadAssetRegistry } from '../../lib/assetRegistry';
 import { ppmToday } from '../../lib/ppmMonitoring';
 import { useNavigate } from 'react-router-dom';
-import { Package, Calendar, Wrench, DollarSign, Plus, MapPin, Layers3, ChevronDown, ChevronRight, Pencil } from 'lucide-react';
+import { Package, Calendar, Wrench, DollarSign, Plus, MapPin, Layers3, ChevronDown, ChevronRight, Pencil, Activity, AlertTriangle } from 'lucide-react';
+import { assessAsset, BAND_TONE } from '../../lib/assetLifecycle';
 import { useStore } from '../../store/useStore';
 import { formatCurrency, formatDate, compareFloors, normalizeFloor } from '../../utils/helpers';
 import { SearchableSelect } from '../../components/shared/SearchableSelect';
@@ -13,8 +14,9 @@ export default function FMAssets() {
   const { currentUser, assets, sites, activeSiteId, createAsset, updateAsset } = useStore();
   const siteId = activeSiteId ?? currentUser?.siteId;
   const siteAssets = assets.filter(a => a.siteId === siteId);
+  const atRisk = siteAssets.map(a => ({ a, life: assessAsset(a) })).filter(({ life }) => life.band !== 'healthy');
   const [adding, setAdding] = useState(false);
-  const [form, setForm] = useState({ name: '', category: '', floor: '', location: '', purchaseDate: '', installationDate: '', shelfLifeMonths: '', status: 'operational' as 'operational' | 'under_repair' | 'decommissioned' });
+  const [form, setForm] = useState({ name: '', category: '', floor: '', location: '', purchaseDate: '', purchasePrice: '', installationDate: '', shelfLifeMonths: '', status: 'operational' as 'operational' | 'under_repair' | 'decommissioned' });
   const floorGroups = Object.entries(siteAssets.reduce<Record<string, typeof siteAssets>>((groups, asset) => {
     const floor = asset.floor?.trim() ? normalizeFloor(asset.floor) : 'Unspecified location';
     groups[floor] = [...(groups[floor] ?? []), asset];
@@ -31,14 +33,14 @@ export default function FMAssets() {
     return Array.from(new Set([...siteFloors, ...defaults].map(normalizeFloor))).sort(compareFloors);
   }, [siteAssets]);
 
-  const EMPTY_FORM = { name: '', category: '', floor: '', location: '', purchaseDate: '', installationDate: '', shelfLifeMonths: '', status: 'operational' as const };
+  const EMPTY_FORM = { name: '', category: '', floor: '', location: '', purchaseDate: '', purchasePrice: '', installationDate: '', shelfLifeMonths: '', status: 'operational' as const };
 
   const saveAsset = async () => {
     if (!form.name.trim() || !siteId) return;
     setSaving(true);
     setSaveError('');
     try {
-      const payload = { name: form.name.trim(), category: form.category.trim() || undefined, floor: form.floor.trim() || undefined, location: form.location.trim() || undefined, purchaseDate: form.purchaseDate || undefined, installationDate: form.installationDate || undefined, shelfLifeMonths: form.shelfLifeMonths ? Number(form.shelfLifeMonths) : undefined, status: form.status };
+      const payload = { name: form.name.trim(), category: form.category.trim() || undefined, floor: form.floor.trim() || undefined, location: form.location.trim() || undefined, purchaseDate: form.purchaseDate || undefined, purchasePrice: form.purchasePrice ? Number(form.purchasePrice) : undefined, installationDate: form.installationDate || undefined, shelfLifeMonths: form.shelfLifeMonths ? Number(form.shelfLifeMonths) : undefined, status: form.status };
       if (editingId) await updateAsset(editingId, payload);
       else await createAsset({ ...payload, siteId });
       setNotice(`"${payload.name}" ${editingId ? 'updated' : 'registered'} successfully.`);
@@ -56,7 +58,7 @@ export default function FMAssets() {
   const startEdit = (asset: typeof siteAssets[number]) => {
     setForm({
       name: asset.name, category: asset.category ?? '', floor: asset.floor ?? '', location: asset.location ?? '',
-      purchaseDate: asset.purchaseDate ?? '', installationDate: asset.installationDate ?? '',
+      purchaseDate: asset.purchaseDate ?? '', purchasePrice: asset.purchasePrice != null ? String(asset.purchasePrice) : '', installationDate: asset.installationDate ?? '',
       shelfLifeMonths: asset.shelfLifeMonths != null ? String(asset.shelfLifeMonths) : '', status: asset.status,
     });
     setEditingId(asset.id);
@@ -75,7 +77,7 @@ export default function FMAssets() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="page-title">Site assets</h1>
-          <p className="page-subtitle">{siteAssets.length} assets registered · {siteAssets.filter(a => a.status === 'under_repair').length} under repair</p>
+          <p className="page-subtitle">{siteAssets.length} assets registered · {siteAssets.filter(a => a.status === 'under_repair').length} under repair{atRisk.length ? ` · ${atRisk.length} lifecycle flag${atRisk.length === 1 ? '' : 's'}` : ''}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <button type="button" className="btn-secondary" disabled={!siteAssets.length || !siteId} onClick={() => downloadAssetRegistry(siteAssets, { id: siteId!, name: sites.find(site => site.id === siteId)?.name ?? siteId! }, ppmToday())}>Download register (CSV)</button>
@@ -109,6 +111,8 @@ export default function FMAssets() {
               <input className="inp" value={form.location} onChange={e => setForm(f => ({ ...f, location: e.target.value }))} placeholder="e.g. East wing plant room" /></div>
             <div className="form-field"><label>Purchase date</label>
               <input className="inp" type="date" value={form.purchaseDate} onChange={e => setForm(f => ({ ...f, purchaseDate: e.target.value }))} /></div>
+            <div className="form-field"><label>Purchase price (₦)</label>
+              <input className="inp" type="number" min={0} value={form.purchasePrice} onChange={e => setForm(f => ({ ...f, purchasePrice: e.target.value }))} placeholder="Baseline for repair-spend %" /></div>
             <div className="form-field"><label>Installation date</label>
               <input className="inp" type="date" value={form.installationDate} onChange={e => setForm(f => ({ ...f, installationDate: e.target.value }))} /></div>
             <div className="form-field"><label>Estimated shelf life (months)</label>
@@ -172,6 +176,39 @@ export default function FMAssets() {
                     {asset.shelfLifeMonths != null && <div className="flex items-center gap-2" style={{ color: 'var(--gh-muted)' }}><Calendar size={13} /><span className="text-xs">Shelf life {asset.shelfLifeMonths} months</span></div>}
                     <div className="flex items-center gap-2 col-span-2" style={{ color: 'var(--gh-muted)' }}><DollarSign size={13} /><span className="text-xs">Total repair cost: <strong style={{ color: 'var(--gh-text)' }}>{formatCurrency(asset.totalRepairCost)}</strong></span></div>
                   </div>
+                  {(() => {
+                    const life = assessAsset(asset);
+                    if (life.spendPct === null && life.ageDays === null) return null;
+                    const tone = BAND_TONE[life.band];
+                    const pct = life.spendPct ?? 0;
+                    const repairs = asset.maintenanceHistory.length;
+                    return (
+                      <div className="mt-4 rounded-xl border p-3" style={{ borderColor: life.band === 'healthy' ? 'var(--gh-border)' : undefined, background: life.band === 'healthy' ? 'transparent' : 'rgba(15,118,84,.03)' }}>
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="text-[11px] font-bold flex items-center gap-1.5" style={{ color: 'var(--gh-text-2)' }}><Activity size={11} /> Lifecycle</p>
+                          <span className={`kpi-chip !py-0 !px-2 text-[10px] ${tone.chip}`}>{life.band === 'critical' && <AlertTriangle size={9} />}{life.label}</span>
+                        </div>
+                        {life.spendPct !== null && (
+                          <div className="mt-2">
+                            <div className="relative h-1.5 rounded-full" style={{ background: 'rgba(15,118,84,.1)' }}>
+                              <div className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${Math.min(100, pct)}%`, background: tone.bar }} />
+                              {[20, 50, 70].map(t => <span key={t} className="absolute top-[-3px] w-px h-3" style={{ left: `${t}%`, background: 'rgba(12,43,29,.25)' }} />)}
+                            </div>
+                            <div className="flex justify-between mt-1 text-[10px]" style={{ color: 'var(--gh-muted)' }}>
+                              <span>Repair spend <strong style={{ color: 'var(--gh-text)' }}>{pct.toFixed(0)}%</strong> of purchase price{asset.purchasePrice != null ? ` (${formatCurrency(asset.purchasePrice)})` : ''} · {repairs} repair{repairs === 1 ? '' : 's'}</span>
+                              <span className={tone.tick}>{life.band === 'healthy' ? '<20%' : life.band === 'review' ? '20%+' : life.band === 'observe' ? '50%+' : '70%+'}</span>
+                            </div>
+                          </div>
+                        )}
+                        {life.spendPct === null && life.ageDays !== null && <p className="mt-1.5 text-[10px]" style={{ color: 'var(--gh-muted)' }}>Add purchase price to enable repair-spend tracking.</p>}
+                        <div className="mt-1.5 text-[10px] space-y-0.5" style={{ color: 'var(--gh-muted)' }}>
+                          {life.ageDays !== null && <p>Owned {Math.floor(life.ageDays / 30)} months{life.lifeUsedPct !== null ? ` · ${life.lifeUsedPct.toFixed(0)}% of expected life used` : ''}</p>}
+                          {life.band !== 'healthy' && <p className="font-semibold" style={{ color: tone.bar }}>{life.advice}</p>}
+                          {life.lifeVerdict && <p className="italic">{life.lifeVerdict}</p>}
+                        </div>
+                      </div>
+                    );
+                  })()}
                   {asset.maintenanceHistory.length > 0 && (
                     <div className="mt-4 border-t border-slate-100 pt-4">
                       <p className="label mb-2">Recent maintenance</p>

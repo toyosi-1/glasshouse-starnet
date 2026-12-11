@@ -151,6 +151,7 @@ const TECHNICIAN_NAV: NavSection[] = [
     { label: 'Assets', path: '/technician/assets', icon: <Package size={15} /> },
     { label: 'PPM assigned', path: '/technician/ppm', icon: <Calendar size={15} /> },
     { label: 'Fault log', path: '/technician/faults', icon: <AlertTriangle size={15} /> },
+    { label: 'Incidents', path: '/technician/incidents', icon: <ShieldCheck size={15} /> },
     { label: 'Job completion', path: '/technician/jobs', icon: <ClipboardCheck size={15} /> },
     { label: 'Forms & templates', path: '/forms', icon: <Files size={15} /> },
   ]},
@@ -179,6 +180,12 @@ const ADMIN_NAV: NavSection[] = [
     { label: 'People', path: '/admin/people', icon: <Users size={15} /> },
     { label: 'Checklist builder', path: '/admin/checklist-builder', icon: <ClipboardEdit size={15} /> },
     { label: 'User management', path: '/admin/users', icon: <UserPlus size={15} /> },
+  ]},
+  { section: 'Portfolio', items: [
+    { label: 'Portfolio view', path: '/admin/portfolio', icon: <PieChart size={15} /> },
+    { label: 'Occupancy & leases', path: '/admin/leasing', icon: <KeyRound size={15} /> },
+    { label: 'Landlord packs', path: '/admin/packs', icon: <FileBarChart size={15} /> },
+    { label: 'Report exports', path: '/admin/exports', icon: <BookOpen size={15} /> },
   ]},
 ];
 
@@ -234,15 +241,6 @@ const LEGAL_NAV: NavSection[] = [
   ]},
 ];
 
-const MD_NAV: NavSection[] = [
-  { section: 'Portfolio', items: [
-    { label: 'Portfolio view', path: '/md', icon: <PieChart size={15} /> },
-    { label: 'Occupancy & leases', path: '/md/leasing', icon: <KeyRound size={15} /> },
-    { label: 'Landlord packs', path: '/md/packs', icon: <FileBarChart size={15} /> },
-    { label: 'Report exports', path: '/md/exports', icon: <BookOpen size={15} /> },
-  ]},
-];
-
 export const NAV_MAP: Record<UserRole, NavSection[]> = {
   facility_manager: FM_NAV,
   procurement: PROCUREMENT_NAV,
@@ -254,5 +252,4 @@ export const NAV_MAP: Record<UserRole, NavSection[]> = {
   tenant: TENANT_NAV,
   landlord: LANDLORD_NAV,
   legal: LEGAL_NAV,
-  md: MD_NAV,
 };

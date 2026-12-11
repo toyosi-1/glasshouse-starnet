@@ -1,11 +1,13 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AlertTriangle, ArrowDown, ArrowUp, Building2, FileBarChart, KeyRound, ShieldCheck, TrendingUp } from 'lucide-react';
+import { AlertTriangle, ArrowDown, ArrowUp, Building2, ChevronDown, ChevronRight, Download, Eye, FileBarChart, KeyRound, ShieldCheck, TrendingUp } from 'lucide-react';
 import { useStore } from '../../store/useStore';
 import { PageHead, Kpi, Empty } from './portalShared';
 import { siteName, useScopeSiteId, useSiteLeasing, leaseDaysLeft, periodLabel, prevPeriod } from './portalUtils';
+import { buildPackSheet, downloadCombinedPack, downloadPackSectionSheet, packDocumentHtml, type PackReportCtx } from './packReport';
 import { formatCurrency, formatDate } from '../../utils/helpers';
 import LogFaultDialog from '../../components/shared/LogFaultDialog';
+import DocPreview from '../../components/shared/DocPreview';
 
 export default function LandlordPortal() {
   const siteId = useScopeSiteId();
@@ -122,33 +124,102 @@ export function LandlordRisk() {
 
 export function LandlordPackView({ allSites = false }: { allSites?: boolean }) {
   const scopeSite = useScopeSiteId();
-  const { sites, landlordPacks, packItems, packSections } = useStore();
+  const { sites, landlordPacks, packItems, packSections, tenants, propertyUnits, serviceChargeInvoices,
+    treasury, faultReports, insurancePolicies, ppmSchedules, facilityVendorSLAs, vendors } = useStore();
+  const [open, setOpen] = useState<Record<string, boolean>>({});
+  const [preview, setPreview] = useState<{ html: string; title: string } | null>(null);
   const packs = landlordPacks.filter(p => allSites || p.siteId === scopeSite).sort((a, b) => b.period.localeCompare(a.period));
+
+  const ctxFor = (pack: { siteId: string; period: string }): PackReportCtx => ({
+    siteId: pack.siteId, period: pack.period, sites, tenants, propertyUnits, serviceChargeInvoices,
+    treasury, faultReports, insurancePolicies, ppmSchedules, facilityVendorSLAs, vendors,
+  });
+
   return (
     <div className="space-y-5">
-      <PageHead title="Monthly landlord pack" sub="Compiled monthly reporting — sections approved by each department" />
+      <PageHead title="Monthly landlord pack" sub="Compiled monthly reporting — view or download each section, or the full pack" />
       {packs.length === 0 ? <Empty text="No packs compiled yet. Packs appear once the first monthly cycle is assembled." /> : (
         <div className="space-y-4">
           {packs.map(pack => {
             const items = packItems.filter(i => i.siteId === pack.siteId && i.period === pack.period);
             const sections = packSections.filter(s => s.siteId === pack.siteId && s.enabled).sort((a, b) => a.sort - b.sort);
             const approved = items.filter(i => i.status === 'approved').length;
+            const ctx = ctxFor(pack);
+            const sheets = sections.map(s => buildPackSheet(s, items.find(i => i.sectionId === s.id), ctx));
+            const name = siteName(sites, pack.siteId);
             return (
               <div key={pack.id} className="card p-5">
                 <div className="card-hd">
-                  <div><p className="card-title">{periodLabel(pack.period)} pack{allSites ? ` — ${siteName(sites, pack.siteId)}` : ''}</p>
+                  <div><p className="card-title">{periodLabel(pack.period)} pack{allSites ? ` — ${name}` : ''}</p>
                     <p className="card-sub">{approved}/{sections.length} sections approved{pack.issuedAt ? ` · issued ${formatDate(pack.issuedAt)}` : ''}</p></div>
-                  <span className={`kpi-chip ${pack.status === 'issued' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : pack.status === 'ready' ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-slate-50 text-slate-600 border-slate-200'}`}>{pack.status}</span>
+                  <div className="flex items-center gap-2">
+                    <button className="btn-secondary !min-h-0 !py-1.5 !px-3 text-xs"
+                      onClick={() => setPreview({
+                        title: `${periodLabel(pack.period)} pack — ${name}`,
+                        html: packDocumentHtml(`${periodLabel(pack.period)} landlord pack — ${name}`, {
+                          'Pack': `${periodLabel(pack.period)} — ${name}`,
+                          'Status': pack.status,
+                          'Sections': `${approved}/${sections.length} approved`,
+                          'Issued': pack.issuedAt ? formatDate(pack.issuedAt) : 'not issued',
+                        }, sheets),
+                      })}>
+                      <Eye size={13} /> View report
+                    </button>
+                    <button className="btn-secondary !min-h-0 !py-1.5 !px-3 text-xs"
+                      onClick={() => void downloadCombinedPack(`landlord-pack-${pack.siteId}-${pack.period}`, {
+                        'Pack': `${periodLabel(pack.period)} — ${name}`,
+                        'Status': pack.status,
+                        'Sections': `${approved}/${sections.length} approved`,
+                        'Issued': pack.issuedAt ? formatDate(pack.issuedAt) : 'not issued',
+                        'Compiled': formatDate(new Date().toISOString()),
+                      }, sheets)}>
+                      <Download size={13} /> Combined pack
+                    </button>
+                    <span className={`kpi-chip ${pack.status === 'issued' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : pack.status === 'ready' ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-slate-50 text-slate-600 border-slate-200'}`}>{pack.status}</span>
+                  </div>
                 </div>
                 <ul className="mt-3 space-y-2">
-                  {sections.map(s => {
-                    const item = items.find(i => i.sectionId === s.id);
-                    const st = item?.status ?? 'pending';
+                  {sheets.map(sheet => {
+                    const key = `${pack.id}-${sheet.key}`;
+                    const expanded = !!open[key];
                     return (
-                      <li key={s.id} className="flex items-center justify-between gap-3 text-sm">
-                        <div className="min-w-0"><p className="font-medium" style={{ color: 'var(--gh-text)' }}>{s.label}</p>
-                          {item?.note && <p className="text-[11px] truncate" style={{ color: 'var(--gh-muted)' }}>{item.note}</p>}</div>
-                        <span className={`kpi-chip ${st === 'approved' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : st === 'submitted' ? 'bg-blue-50 text-blue-700 border-blue-200' : 'bg-slate-50 text-slate-500 border-slate-200'}`}>{st}</span>
+                      <li key={sheet.key} className="rounded-xl border p-3" style={{ borderColor: 'var(--gh-border)' }}>
+                        <div className="flex items-center justify-between gap-3 text-sm">
+                          <button className="flex items-center gap-2 min-w-0 text-left" onClick={() => setOpen(o => ({ ...o, [key]: !expanded }))}>
+                            {expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                            <span className="min-w-0"><span className="font-medium" style={{ color: 'var(--gh-text)' }}>{sheet.title}</span>
+                              {sheet.note && <span className="block text-[11px] truncate" style={{ color: 'var(--gh-muted)' }}>{sheet.note}</span>}</span>
+                          </button>
+                          <div className="flex items-center gap-2 shrink-0">
+                            <button className="btn-secondary !min-h-0 !py-1 !px-2.5 text-xs" title="Download section"
+                              onClick={() => void downloadPackSectionSheet(sheet, name, pack.period)}>
+                              <Download size={12} /> Download
+                            </button>
+                            <span className={`kpi-chip ${sheet.status === 'approved' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : sheet.status === 'submitted' ? 'bg-blue-50 text-blue-700 border-blue-200' : 'bg-slate-50 text-slate-500 border-slate-200'}`}>{sheet.status}</span>
+                          </div>
+                        </div>
+                        {expanded && (
+                          <div className="mt-3 space-y-3">
+                            {Object.keys(sheet.details).length > 0 && (
+                              <dl className="grid grid-cols-2 md:grid-cols-3 gap-2">
+                                {Object.entries(sheet.details).map(([k, v]) => (
+                                  <div key={k} className="rounded-lg px-3 py-2" style={{ background: 'var(--gh-surface)' }}>
+                                    <dt className="text-[10px] uppercase tracking-wide" style={{ color: 'var(--gh-muted)' }}>{k}</dt>
+                                    <dd className="text-xs font-semibold mt-0.5" style={{ color: 'var(--gh-text)' }}>{v}</dd>
+                                  </div>
+                                ))}
+                              </dl>
+                            )}
+                            <div className="tbl-wrap">
+                              <table className="w-full">
+                                <thead><tr>{sheet.headers.map((h, i) => <th key={i} className="table-header">{h}</th>)}</tr></thead>
+                                <tbody>{sheet.rows.map((row, ri) => (
+                                  <tr key={ri} className="table-row">{row.map((cell, ci) => <td key={ci} className="table-cell text-xs">{cell ?? '—'}</td>)}</tr>
+                                ))}</tbody>
+                              </table>
+                            </div>
+                          </div>
+                        )}
                       </li>
                     );
                   })}
@@ -158,6 +229,7 @@ export function LandlordPackView({ allSites = false }: { allSites?: boolean }) {
           })}
         </div>
       )}
+      {preview && <DocPreview html={preview.html} title={preview.title} onClose={() => setPreview(null)} />}
     </div>
   );
 }

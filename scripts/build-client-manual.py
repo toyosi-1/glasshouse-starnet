@@ -7,12 +7,16 @@ from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 
 ROOT = Path(__file__).resolve().parent.parent
-OUTPUT = ROOT / 'Propel-WMS-Client-User-Manual.docx'
+OUTPUT = ROOT / 'Glasshouse-WMS-Client-User-Manual.docx'
+
+# Per-client values: the organisation this copy is issued to and its live platform address.
+PLATFORM_URL = 'https://propelwms.com'
+CLIENT_ORG = 'Propel Properties & Facilities Services Ltd.'
 
 CONTENT = r'''
 # 1. Welcome and purpose
-Propel Works Management Systems (Propel WMS) is a role-based workspace for coordinating facilities, maintenance requests, procurement, approvals, payment records, preventive maintenance and management reporting. This manual explains how staff should use the platform during a normal working day.
-The platform address is https://propelwms.com. Use your own assigned account. Your role determines the portal you enter and which information and actions are available. A missing menu does not necessarily mean a fault: it may belong to another role.
+Glasshouse Works Management System (Glasshouse WMS) is a role-based workspace for coordinating facilities, maintenance requests, procurement, approvals, payment records, preventive maintenance and management reporting. This manual explains how staff should use the platform during a normal working day.
+The platform address is {PLATFORM_URL}. Use your own assigned account. Your role determines the portal you enter and which information and actions are available. A missing menu does not necessarily mean a fault: it may belong to another role.
 This guide describes the current application workflows. It is a user guide, not an accounting opinion, tax determination or replacement for the client’s internal approval policy. Amounts in finance examples are Nigerian naira (NGN / ₦) and are illustrative only.
 ## 1.1 What the platform does
 - Records maintenance needs against facilities and tracks their progress.
@@ -21,7 +25,7 @@ This guide describes the current application workflows. It is a user guide, not 
 - Provides preventive-maintenance schedules, checklists, assets, incidents and operational reports.
 - Attributes supported actions and comments to the signed-in staff member.
 ## 1.2 Important boundaries
-- Recording a payment does not transfer money to a vendor. The authorised banking process takes place outside Propel WMS.
+- Recording a payment does not transfer money to a vendor. The authorised banking process takes place outside Glasshouse.
 - A comment such as “pay 50% now” is an instruction for review, not a payment transaction or approval by itself.
 - Device push notifications require browser support, permission and a configured delivery service. In-app alerts do not require device-notification permission.
 - Workflow email is enabled for selected important events, not every status update. Do not rely on email as your primary work queue; delivery also depends on the provider, mailbox controls and remaining allowance.
@@ -29,7 +33,7 @@ This guide describes the current application workflows. It is a user guide, not 
 - This guide does not certify every browser, integration or historical data record. Raise discrepancies rather than creating duplicate records to make a screen look correct.
 
 # 2. Quick start for all staff
-1. Open https://propelwms.com in a current browser.
+1. Open {PLATFORM_URL} in a current browser.
 2. Enter your assigned email address and password, then select Sign In.
 3. Check that your name and portal are correct. Facility Managers and Technicians should also check their facility context.
 4. Review the notification bell and your role’s work queue.
@@ -264,15 +268,15 @@ Trial balance shows account debit/credit balances. Profit & loss summarises inco
 Always review the date range and facility filter. Drill down to source transactions before treating a surprising balance as an error. A facility-only report and an all-facility report will differ. Unallocated older entries may not appear under the site you expect.
 Use the available ledger CSV export for line-level analysis. Store exports securely; they can contain confidential finance information. An export is a point-in-time copy and does not update automatically when the live ledger changes.
 ## 13.5 Exporting bills and part payments to Zoho Books
-Propel records each approved PO as one bill for the full amount. Every instalment, including a part payment, is a payment applied to that bill; it is never a new bill. The bill's balance shows what is still owed and reaches zero when the final payment is recorded. Zoho shows the same thing: one bill per PO, with Balance Due reduced by each payment.
+Glasshouse records each approved PO as one bill for the full amount. Every instalment, including a part payment, is a payment applied to that bill; it is never a new bill. The bill's balance shows what is still owed and reaches zero when the final payment is recorded. Zoho shows the same thing: one bill per PO, with Balance Due reduced by each payment.
 1. Turn on Advanced mode and open Import / export.
 2. Under Export for Zoho Books, choose a From date just after your last import, and a To date.
 3. Download 1. Bills and import it into Zoho Bills first.
 4. Download 2. Payments made and import it into Zoho Payments Made, so each payment matches its bill by Bill Number (the PO number).
 5. Open a part-paid bill in Zoho and confirm its Balance Due equals the invoice amount minus the gross amounts applied.
 Withholding tax: each payment row shows Amount (cash paid to the vendor), Withholding Tax, and Amount Applied to Bill (the gross total). Map the Withholding Tax column to your Zoho tax setup during the first import and keep that mapping.
-Location: Propel facility names differ from Zoho location names such as "Space and Array Ltd - OSD Operation". Choose the correct Zoho location on the import screen.
-Existing Zoho records are not changed by Propel. Correct any part payment previously entered as a separate bill manually in Zoho. Bill dates in the export use the PO issue date (Nigeria time); in Propel's own ledger the bill is dated with its first payment so closed periods are never changed.
+Location: Glasshouse facility names may differ from Zoho location names such as "Space and Array Ltd - OSD Operation". Choose the correct Zoho location on the import screen.
+Existing Zoho records are not changed by Glasshouse. Correct any part payment previously entered as a separate bill manually in Zoho. Bill dates in the export use the PO issue date (Nigeria time); in Glasshouse's own ledger the bill is dated with its first payment so closed periods are never changed.
 ## 13.6 Closing and corrections
 Complete reconciliation, resolve outstanding exceptions, review reporting and use Transaction locking for the intended closing date. The lock is a transaction control, not merely a label. Transactions dated in a closed period may be rejected. Escalate an authorised reopening/correction request to the responsible accounting administrator; do not move a transaction into a different date solely to bypass the lock.
 Voids and credits preserve a traceable correction process. Before voiding, identify the original, reason, related receipts/payments and expected reversal effect. Review both the source document and the resulting reports afterwards. Obtain the organisation’s approval for such actions.
@@ -342,7 +346,7 @@ Select a pop-up to open its linked record. Opening it saves read status when the
 Recipients depend on the workflow event and access rules, not simply on who is logged in. Request transitions notify relevant roles and participants according to the existing routing. Comment notifications currently include the requester, previous commenters and Admin recipients, excluding the new comment author. A staff member should not assume every comment is broadcast to every role or every colleague.
 If you need a particular person to act, verify that the request is in their queue and follow the organisation’s escalation procedure. Merely adding a comment does not create a new approval step.
 ## 18.3 Device notifications
-Open the bell and use Enable push notifications on this device if offered, then allow the browser permission. Permission is specific to the site and browser/device. Permission granted for an older site address does not automatically transfer to propelwms.com.
+Open the bell and use Enable push notifications on this device if offered, then allow the browser permission. Permission is specific to the site and browser/device. Permission granted for an older site address does not automatically transfer to {PLATFORM_URL}.
 On supported iPhones/iPads, web push requires adding the web app to the Home Screen and enabling notifications for that installed app. Device settings, Focus/Do Not Disturb, network conditions and browser support can prevent a visible alert. Device push delivery is still subject to configuration and live verification; keep checking the portal queue.
 ## 18.4 Email status and allowance
 Workflow email is enabled for future approval-stage reviews to active Supervisors and MD/Admin, high/critical new requests to Procurement and MD/Admin, and overdue escalations to Supervisors and MD/Admin. If no Procurement user is active, the urgent-request fallback also includes Supervisors. MD receives the review/oversight alert; this does not create a new mandatory MD approval gate. Routine comments and updates remain portal notifications. Historical requests are not bulk-emailed on activation.
@@ -435,6 +439,7 @@ Use this checklist with the implementation/support team before treating every in
 - Agree the support contact, urgent escalation method, training owner and records-retention policy.
 This edition is based on the reviewed application screens and workflows. It contains no staff passwords, secret keys or client transaction data. Revisit the guide when approval policies, roles, integrations or screen controls change.
 '''
+CONTENT = CONTENT.replace('{PLATFORM_URL}', PLATFORM_URL)
 
 
 def field(paragraph, instruction):
@@ -502,7 +507,7 @@ styles['Heading 1'].font.size = Pt(20)
 styles['Heading 1'].paragraph_format.page_break_before = True
 styles['Heading 2'].font.size = Pt(13)
 header = section.header.paragraphs[0]
-header.text = 'PROPEL WORKS MANAGEMENT SYSTEMS  |  CLIENT USER MANUAL'
+header.text = 'GLASSHOUSE WORKS MANAGEMENT SYSTEM  |  CLIENT USER MANUAL'
 header.runs[0].font.size = Pt(8)
 header.runs[0].font.color.rgb = RGBColor.from_string('66756D')
 footer = section.footer.paragraphs[0]
@@ -511,12 +516,12 @@ footer.runs[0].font.size = Pt(8)
 field(footer, 'PAGE')
 footer.add_run(' of ')
 field(footer, 'NUMPAGES')
-logo = ROOT / 'public' / 'propel-logo.png'
+logo = ROOT / 'public' / 'glasshouse-logo.png'
 if logo.exists():
     document.add_picture(str(logo), width=Inches(2.7))
 document.add_paragraph('\n')
 cover = document.add_paragraph()
-run = cover.add_run('PROPEL WORKS\nMANAGEMENT SYSTEMS')
+run = cover.add_run('GLASSHOUSE WORKS\nMANAGEMENT SYSTEM')
 run.bold = True
 run.font.size = Pt(30)
 run.font.color.rgb = RGBColor.from_string('173B32')
@@ -524,7 +529,7 @@ subtitle = document.add_paragraph('CLIENT USER MANUAL')
 subtitle.runs[0].font.size = Pt(21)
 subtitle.runs[0].font.color.rgb = RGBColor.from_string('73952D')
 document.add_paragraph('Practical guidance for facilities, procurement, approvals, finance, technical teams and management.')
-document.add_paragraph('Propel Properties & Facilities Services Ltd.\nEdition 1.0 • Operational training and reference\nPlatform: https://propelwms.com')
+document.add_paragraph(f'{CLIENT_ORG}\nEdition 1.0 • Operational training and reference\nPlatform: {PLATFORM_URL}')
 document.add_paragraph('\n')
 document.add_heading('How to use this manual', level=2)
 document.add_paragraph('Read Sections 1–5 first, then the guide for your role. Keep Sections 18–24 available for notifications, troubleshooting, daily checks and onboarding acceptance. Menu visibility depends on your assigned access. Integration limitations are stated explicitly so this document does not imply that an unverified service is operational.')
@@ -560,9 +565,9 @@ while index < len(lines):
         document.add_paragraph(line)
     index += 1
 properties = document.core_properties
-properties.title = 'Propel Works Management Systems — Client User Manual'
+properties.title = 'Glasshouse Works Management System — Client User Manual'
 properties.subject = 'Role-based operational procedures and reference'
-properties.author = 'Propel Works Management Systems'
+properties.author = 'Starnet Communications Limited'
 properties.keywords = 'facilities, procurement, supervisor, finance, technician, admin, ICT, training'
 properties.comments = 'Prepared from reviewed platform workflows. Contains no credentials or live transaction data.'
 document.save(OUTPUT)

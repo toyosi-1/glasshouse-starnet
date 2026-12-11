@@ -9,7 +9,7 @@ import { formatCurrency, formatDate } from '../../utils/helpers';
 import AppOverlay from '../../components/shared/AppOverlay';
 import type { Tenant } from '../../types';
 
-const CAN_EDIT = new Set(['legal', 'finance', 'admin', 'md']);
+const CAN_EDIT = new Set(['legal', 'finance', 'admin']);
 
 export function LeaseRegistry({ allSites = false }: { allSites?: boolean }) {
   const scopeSite = useScopeSiteId();

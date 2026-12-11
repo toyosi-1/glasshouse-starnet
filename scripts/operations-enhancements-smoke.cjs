@@ -101,7 +101,7 @@ const puppeteer = require('puppeteer');
     await page.waitForFunction(() => document.querySelector('.app-main').innerText.includes('Actual Supervisor · supervisor'));
     check(versions[0].incident_report_signatures.length === 2 && versions[0].incident_report_signatures[1].method === 'uploaded', 'Uploaded Supervisor signature is added to the same report version');
     await click('Preview / Save PDF'); await page.waitForSelector('iframe');
-    check(await page.evaluate(() => { const html = document.querySelector('iframe').srcdoc; return html.includes('Propel Properties') && html.includes('Actual Supervisor') && html.includes('Supervisor co-signed') && !document.querySelector('.app-main').contains(document.querySelector('iframe')); }), 'Letterheaded signed preview is portalled outside the page');
+    check(await page.evaluate(() => { const html = document.querySelector('iframe').srcdoc; return html.includes('Glasshouse Works Management') && html.includes('Actual Supervisor') && html.includes('Supervisor co-signed') && !document.querySelector('.app-main').contains(document.querySelector('iframe')); }), 'Letterheaded signed preview is portalled outside the page');
     await mount('fm/FMPPM'); await click('Year overview');
     check(await page.evaluate(() => document.querySelectorAll('[aria-label*="recorded visits. Show details"]').length) === 12, 'PPM overview shows all 12 months');
     check(await page.evaluate(() => document.querySelector('.app-main').innerText.includes('Generator servicing')), 'Existing PPM schedule remains visible with the overview');

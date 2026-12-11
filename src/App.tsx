@@ -86,6 +86,7 @@ import SaveErrorToast from './components/shared/SaveErrorToast';
 import InstallPrompt from './components/shared/InstallPrompt';
 import type { UserRole } from './types';
 import { useAuth } from './lib/AuthContext';
+import { portalEnabled, tenant } from './lib/tenant';
 
 const ROLE_ROUTES: Record<UserRole, string> = {
   facility_manager: '/fm',
@@ -95,7 +96,6 @@ const ROLE_ROUTES: Record<UserRole, string> = {
   tenant: '/tenant',
   landlord: '/landlord',
   legal: '/legal',
-  md: '/md',
   admin: '/admin',
   ict_admin: '/ict',
   technician: '/technician',
@@ -115,11 +115,29 @@ function LoadingScreen() {
   );
 }
 
+function PortalDisabled() {
+  const { logout } = useAuth();
+  return (
+    <div className="min-h-screen grid place-items-center bg-slate-50 px-6">
+      <div className="card max-w-md p-8 text-center space-y-4">
+        <img src="/glasshouse-logo.png" alt="Glasshouse Works Management" className="h-14 w-auto mx-auto" />
+        <h1 className="text-lg font-semibold text-slate-800">Portal not enabled</h1>
+        <p className="text-sm text-slate-500">
+          This portal is not part of the {tenant.name} subscription. If you believe this is a mistake,
+          contact your system administrator or the Starnet support team.
+        </p>
+        <button type="button" onClick={() => logout()} className="btn-secondary w-full">Sign out</button>
+      </div>
+    </div>
+  );
+}
+
 function ProtectedRoute({ children, role }: { children: React.ReactNode; role?: UserRole }) {
   const { appUser, loading } = useAuth();
   if (loading) return <LoadingScreen />;
   if (!appUser) return <Navigate to="/login" replace />;
   if (role && appUser.role !== role) return <Navigate to={ROLE_ROUTES[appUser.role]} replace />;
+  if (role && !portalEnabled(role)) return <PortalDisabled />;
   return <>{children}</>;
 }
 
@@ -240,6 +258,10 @@ export default function App() {
           <Route path="people" element={<PeopleRegistry />} />
           <Route path="technicians" element={<Navigate to="../people?manage=technicians" replace />} />
           <Route path="users" element={<AdminUsers />} />
+          <Route path="portfolio" element={<MDDashboard />} />
+          <Route path="leasing" element={<LeaseRegistry allSites />} />
+          <Route path="packs" element={<LandlordPackView allSites />} />
+          <Route path="exports" element={<MDExports />} />
           <Route path="checklist-builder" element={<ChecklistBuilder />} />
         </Route>
 
@@ -249,6 +271,10 @@ export default function App() {
         }>
           <Route index element={<IctDashboard />} />
           <Route path="users" element={<AdminUsers />} />
+          <Route path="portfolio" element={<MDDashboard />} />
+          <Route path="leasing" element={<LeaseRegistry allSites />} />
+          <Route path="packs" element={<LandlordPackView allSites />} />
+          <Route path="exports" element={<MDExports />} />
           <Route path="people" element={<PeopleRegistry />} />
           <Route path="facilities" element={<FacilitiesManagement />} />
           <Route path="sites" element={<SiteRules />} />
@@ -300,15 +326,6 @@ export default function App() {
           <Route path="landlord-pack" element={<PackManager />} />
         </Route>
 
-        <Route path="/md" element={
-          <ProtectedRoute role="md"><Layout /></ProtectedRoute>
-        }>
-          <Route index element={<MDDashboard />} />
-          <Route path="leasing" element={<LeaseRegistry allSites />} />
-          <Route path="packs" element={<LandlordPackView allSites />} />
-          <Route path="exports" element={<MDExports />} />
-        </Route>
-
         <Route path="/technician" element={
           <ProtectedRoute role="technician"><Layout /></ProtectedRoute>
         }>
@@ -319,6 +336,7 @@ export default function App() {
           <Route path="assets" element={<TechnicianAssets />} />
           <Route path="ppm" element={<PPMRegistry />} />
           <Route path="jobs" element={<JobCompletion />} />
+          <Route path="incidents" element={<FMIncidents />} />
         </Route>
 
         <Route path="*" element={<HomeRoute />} />

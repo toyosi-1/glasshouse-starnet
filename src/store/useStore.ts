@@ -8,7 +8,12 @@ import type {
 import {
   MOCK_USERS, MOCK_SITES, MOCK_VENDORS, MOCK_ASSETS,
   MOCK_REQUESTS, MOCK_CHECKLISTS, MOCK_TREASURY, MOCK_FAULTS,
-  MOCK_TENANTS, MOCK_UNITS, MOCK_INSURANCE, MOCK_PACK_SECTIONS, MOCK_PACK_ITEMS, MOCK_PACKS
+  MOCK_TENANTS, MOCK_UNITS, MOCK_INSURANCE, MOCK_PACK_SECTIONS, MOCK_PACK_ITEMS, MOCK_PACKS,
+  MOCK_PPM_SCHEDULES, MOCK_INCIDENTS, MOCK_PETTY_CASH, MOCK_TICKETS, MOCK_JOB_COMPLETIONS,
+  MOCK_CHECKLIST_TEMPLATES, MOCK_SLAS, MOCK_VENDOR_FIELD_DEFS, MOCK_RECONCILIATION,
+  MOCK_SERVICE_CHARGE_INVOICES, MOCK_FIN_ACCOUNTS, MOCK_FIN_CONTACTS, MOCK_FIN_ITEMS,
+  MOCK_FIN_JOURNAL_ENTRIES, MOCK_FIN_JOURNAL_LINES, MOCK_FIN_DOCUMENTS, MOCK_FIN_BUDGETS,
+  MOCK_FIN_RECURRING, MOCK_FIN_ACTIVITY, MOCK_BANK_STATEMENTS, MOCK_BANK_STATEMENT_LINES
 } from '../data/mockData';
 import {
   fetchUsers, fetchSites, fetchVendors, fetchAssets, createAsset as createAssetRow, updateAsset as updateAssetRow,
@@ -224,33 +229,33 @@ export const useStore = create<AppState>((set, get) => ({
   users: DEMO_MODE ? MOCK_USERS : [],
   sites: DEMO_MODE ? MOCK_SITES : [],
   vendors: DEMO_MODE ? MOCK_VENDORS : [],
-  vendorFieldDefs: [],
+  vendorFieldDefs: DEMO_MODE ? MOCK_VENDOR_FIELD_DEFS : [],
   assets: DEMO_MODE ? MOCK_ASSETS : [],
   requests: DEMO_MODE ? MOCK_REQUESTS : [],
   checklists: DEMO_MODE ? MOCK_CHECKLISTS : [],
   treasury: DEMO_MODE ? MOCK_TREASURY : [],
-  ppmSchedules: [],
-  incidents: [],
-  pettyCash: [],
-  supportTickets: [],
+  ppmSchedules: DEMO_MODE ? MOCK_PPM_SCHEDULES : [],
+  incidents: DEMO_MODE ? MOCK_INCIDENTS : [],
+  pettyCash: DEMO_MODE ? MOCK_PETTY_CASH : [],
+  supportTickets: DEMO_MODE ? MOCK_TICKETS : [],
   faultReports: DEMO_MODE ? MOCK_FAULTS : [],
   tenants: DEMO_MODE ? MOCK_TENANTS : [],
-  serviceChargeInvoices: [],
-  finAccounts: [],
-  finJournalEntries: [],
-  finJournalLines: [],
-  finContacts: [],
-  finItems: [],
-  finDocuments: [],
-  finBudgets: [],
-  finRecurring: [],
-  finActivity: [],
-  bankStatements: [],
-  bankStatementLines: [],
-  jobCompletions: [],
-  checklistTemplates: [],
-  reconciliationEntries: [],
-  facilityVendorSLAs: [],
+  serviceChargeInvoices: DEMO_MODE ? MOCK_SERVICE_CHARGE_INVOICES : [],
+  finAccounts: DEMO_MODE ? MOCK_FIN_ACCOUNTS : [],
+  finJournalEntries: DEMO_MODE ? MOCK_FIN_JOURNAL_ENTRIES : [],
+  finJournalLines: DEMO_MODE ? MOCK_FIN_JOURNAL_LINES : [],
+  finContacts: DEMO_MODE ? MOCK_FIN_CONTACTS : [],
+  finItems: DEMO_MODE ? MOCK_FIN_ITEMS : [],
+  finDocuments: DEMO_MODE ? MOCK_FIN_DOCUMENTS : [],
+  finBudgets: DEMO_MODE ? MOCK_FIN_BUDGETS : [],
+  finRecurring: DEMO_MODE ? MOCK_FIN_RECURRING : [],
+  finActivity: DEMO_MODE ? MOCK_FIN_ACTIVITY : [],
+  bankStatements: DEMO_MODE ? MOCK_BANK_STATEMENTS : [],
+  bankStatementLines: DEMO_MODE ? MOCK_BANK_STATEMENT_LINES : [],
+  jobCompletions: DEMO_MODE ? MOCK_JOB_COMPLETIONS : [],
+  checklistTemplates: DEMO_MODE ? MOCK_CHECKLIST_TEMPLATES : [],
+  reconciliationEntries: DEMO_MODE ? MOCK_RECONCILIATION : [],
+  facilityVendorSLAs: DEMO_MODE ? MOCK_SLAS : [],
   propertyUnits: DEMO_MODE ? MOCK_UNITS : [],
   insurancePolicies: DEMO_MODE ? MOCK_INSURANCE : [],
   packSections: DEMO_MODE ? MOCK_PACK_SECTIONS : [],
@@ -908,6 +913,17 @@ export const useStore = create<AppState>((set, get) => ({
   },
 
   createChecklistTemplate: async (data) => {
+    if (DEMO_MODE) {
+      const now = new Date().toISOString();
+      set(state => ({
+        checklistTemplates: [...state.checklistTemplates, {
+          id: data.id ?? crypto.randomUUID(), siteId: data.siteId ?? '', title: data.title ?? 'Checklist',
+          frequency: data.frequency ?? 'daily', daysOfWeek: data.daysOfWeek ?? [], zones: data.zones ?? [],
+          createdAt: now, updatedAt: now,
+        }],
+      }));
+      return;
+    }
     await createChecklistTemplate({ ...data, zones: data.zones ?? [] });
   },
   createReconEntry: async (data) => {
@@ -923,7 +939,7 @@ export const useStore = create<AppState>((set, get) => ({
   },
 
   updateChecklistTemplate: async (id, data) => {
-    await updateChecklistTemplate(id, data);
+    if (!DEMO_MODE) await updateChecklistTemplate(id, data);
     set(state => ({ checklistTemplates: state.checklistTemplates.map(item => item.id === id ? { ...item, ...data } : item) }));
   },
 

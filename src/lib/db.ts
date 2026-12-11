@@ -12,6 +12,9 @@ export interface AppNotification {
   createdAt: string;
 }
 
+const DEMO_MODE = import.meta.env.DEV && import.meta.env.VITE_ENABLE_DEMO_MODE === 'true';
+const demoReportStore = new Map<string, FmReportRow>();
+
 export const COLLECTIONS = {
   users: 'profiles',
   sites: 'sites',
@@ -114,6 +117,7 @@ function assetFromRow(row: Record<string, unknown>): Asset {
     id: String(row.id), name: String(row.name), siteId: String(row.site_id), floor: row.floor ? String(row.floor) : undefined,
     location: row.location ? String(row.location) : undefined, category: row.category ? String(row.category) : undefined,
     purchaseDate: row.purchase_date ? String(row.purchase_date) : undefined,
+    purchasePrice: row.purchase_price == null ? undefined : Number(row.purchase_price),
     shelfLifeMonths: row.shelf_life_months == null ? undefined : Number(row.shelf_life_months),
     installationDate: String(row.installation_date ?? ''),
     lastRepairDate: String(row.last_repair_date ?? ''), totalRepairCost: Number(row.total_repair_cost ?? 0),
@@ -350,7 +354,7 @@ export async function createAsset(asset: Partial<Asset>): Promise<void> {
   const { error } = await supabase.from('assets').insert({
     id: asset.id, name: asset.name, site_id: asset.siteId,
     floor: asset.floor || null, location: asset.location || null, category: asset.category || '',
-    purchase_date: asset.purchaseDate || null, shelf_life_months: asset.shelfLifeMonths ?? null,
+    purchase_date: asset.purchaseDate || null, purchase_price: asset.purchasePrice ?? null, shelf_life_months: asset.shelfLifeMonths ?? null,
     installation_date: asset.installationDate || null, last_repair_date: asset.lastRepairDate || null,
     total_repair_cost: asset.totalRepairCost ?? 0, maintenance_history: asset.maintenanceHistory ?? [],
     status: asset.status ?? 'operational',
@@ -364,6 +368,7 @@ export async function updateAsset(id: string, asset: Partial<Asset>): Promise<vo
   if (asset.location !== undefined) patch.location = asset.location || null;
   if (asset.category !== undefined) patch.category = asset.category;
   if (asset.purchaseDate !== undefined) patch.purchase_date = asset.purchaseDate || null;
+  if (asset.purchasePrice !== undefined) patch.purchase_price = asset.purchasePrice ?? null;
   if (asset.installationDate !== undefined) patch.installation_date = asset.installationDate || null;
   if (asset.shelfLifeMonths !== undefined) patch.shelf_life_months = asset.shelfLifeMonths ?? null;
   if (asset.lastRepairDate !== undefined) patch.last_repair_date = asset.lastRepairDate || null;
@@ -876,6 +881,7 @@ export async function uploadFile(path: string, file: File): Promise<string> {
 export interface FmReportRow { payload: Record<string, unknown>; photos: Record<string, string>; }
 
 export async function fetchFmReport(siteId: string, period: string): Promise<FmReportRow | null> {
+  if (DEMO_MODE) return demoReportStore.get(`${siteId}:${period}`) ?? null;
   const { data, error } = await supabase.from('fm_reports').select('payload, photos').eq('site_id', siteId).eq('period', period).maybeSingle();
   fail(error);
   if (!data) return null;
@@ -883,6 +889,7 @@ export async function fetchFmReport(siteId: string, period: string): Promise<FmR
 }
 
 export async function saveFmReport(siteId: string, period: string, payload: Record<string, unknown>, photos: Record<string, string>, userId?: string): Promise<void> {
+  if (DEMO_MODE) { demoReportStore.set(`${siteId}:${period}`, { payload, photos }); return; }
   const { error } = await supabase.from('fm_reports').upsert(
     { site_id: siteId, period, payload, photos, updated_by: userId ?? null },
     { onConflict: 'site_id,period' },

@@ -33,3 +33,10 @@ dist-ssr
 
 # Design previews (generated artifacts)
 previews/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Debug scratch
+scripts/dbg.tmp.cjs

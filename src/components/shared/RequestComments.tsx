@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { MessageSquare, Send } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { DEMO_MODE } from '../../lib/AuthContext';
 import { useStore, reportSaveError } from '../../store/useStore';
 import { RoleBadge } from './Badges';
 import { formatDateTime } from '../../utils/helpers';
@@ -21,6 +22,19 @@ export default function RequestComments({ requestId, initialNote, requesterId, r
 
   useEffect(() => {
     let active = true;
+    if (DEMO_MODE) {
+      const day = 86400000;
+      const ago = (h: number) => new Date(Date.now() - h * 3600000).toISOString();
+      const seed: Record<string, Comment[]> = {
+        req1: [
+          { id: 'c1', authorId: 'u3', body: 'SwiftGen confirmed parts availability — injector in stock, dispatch scheduled.', createdAt: ago(30) },
+          { id: 'c2', authorId: 'u1', body: `Site visit booked for tomorrow 09:00. Generator will be offline ~2 hrs; tenants notified.`, createdAt: ago(6) },
+        ],
+        req2: [{ id: 'c3', authorId: 'u2', body: 'Compressor quote received — checking against the HVAC rate card.', createdAt: day ? ago(20) : '' }],
+      };
+      void Promise.resolve().then(() => { if (active) setComments(seed[requestId] ?? []); });
+      return () => { active = false; };
+    }
     supabase.from('request_comments').select('*').eq('request_id', requestId).order('created_at')
       .then(({ data, error }) => {
         if (error) return reportSaveError(error);
@@ -40,6 +54,12 @@ export default function RequestComments({ requestId, initialNote, requesterId, r
     const body = draft.trim();
     if (!body || !currentUser) return;
     setPosting(true);
+    if (DEMO_MODE) {
+      setComments(prev => [...prev, { id: `c-demo-${Date.now()}`, authorId: currentUser.id, body, createdAt: new Date().toISOString() }]);
+      setDraft('');
+      setPosting(false);
+      return;
+    }
     const { data, error } = await supabase.from('request_comments')
       .insert({ request_id: requestId, author_id: currentUser.id, body }).select().single();
     setPosting(false);

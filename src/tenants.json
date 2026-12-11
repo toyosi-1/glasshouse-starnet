@@ -1,0 +1,39 @@
+[
+  {
+    "slug": "propel",
+    "name": "Propel Properties & Facilities Services Ltd.",
+    "hosts": [
+      "propelwms.com",
+      "www.propelwms.com",
+      "glasshouse-erp-propel.netlify.app"
+    ],
+    "supabaseUrl": "https://zibibvbhzzkfqrzzhhgt.supabase.co",
+    "supabaseKey": "sb_publishable_Y96Kx6ndLtHh0poek6oQSg_xNdhb9EX",
+    "portals": [
+      "admin",
+      "fm",
+      "tech",
+      "sup",
+      "fin",
+      "proc",
+      "ll",
+      "ten",
+      "legal",
+      "ict"
+    ]
+  },
+  {
+    "slug": "acme",
+    "name": "Acme Facilities Ltd.",
+    "hosts": [
+      "acme.glasshouse.app"
+    ],
+    "supabaseUrl": "https://zibibvbhzzkfqrzzhhgt.supabase.co",
+    "supabaseKey": "sb_publishable_Y96Kx6ndLtHh0poek6oQSg_xNdhb9EX",
+    "portals": [
+      "admin",
+      "fm",
+      "tech"
+    ]
+  }
+]

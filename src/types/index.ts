@@ -1,4 +1,4 @@
-export type UserRole = 'facility_manager' | 'procurement' | 'supervisor' | 'finance' | 'admin' | 'ict_admin' | 'technician' | 'tenant' | 'landlord' | 'legal' | 'md';
+export type UserRole = 'facility_manager' | 'procurement' | 'supervisor' | 'finance' | 'admin' | 'ict_admin' | 'technician' | 'tenant' | 'landlord' | 'legal';
 
 export type RequestStatus =
   | 'REQUEST_CREATED'
@@ -146,6 +146,7 @@ export interface Asset {
   location?: string;
   category?: string;
   purchaseDate?: string;
+  purchasePrice?: number;
   shelfLifeMonths?: number;
   installationDate: string;
   lastRepairDate: string;

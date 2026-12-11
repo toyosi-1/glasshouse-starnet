@@ -116,8 +116,8 @@ const { PGlite } = require('@electric-sql/pglite');
     check(result.accepted, 'Worker records provider acceptance');
     const sent = calls.find(call => call.url === 'https://api.resend.com/emails');
     check(JSON.parse(sent.options.body).to[0] === 'approved@example.test', 'Caller cannot choose arbitrary email recipients');
-    check(sent.options.headers['Idempotency-Key'] === `propel-workflow-${id}`, 'Stable per-job provider idempotency key');
-    check(JSON.parse(sent.options.body).from === 'Propel Works <notifications@propelwms.com>', 'Uses the verified sender domain');
+    check(sent.options.headers['Idempotency-Key'] === `glasshouse-workflow-${id}`, 'Stable per-job provider idempotency key');
+    check(JSON.parse(sent.options.body).from === 'Glasshouse <notifications@propelwms.com>', 'Uses the verified sender domain');
     let finished;
     const retryHandler = createWorkflowEmailHandler({ supabaseUrl: 'https://db.test', serviceKey: 'test-service', resendKey: 'test-resend', fetchImpl: async (url, options) => {
       if (url.endsWith('/claim_workflow_email')) return Response.json({ to: 'approved@example.test', subject: 'Approval', message: 'Review', attempt: 2 });

@@ -15,7 +15,7 @@ const { PGlite } = require('@electric-sql/pglite');
   };
   const uid = n => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
   const actor = async n => { await db.exec('reset role'); await db.query("select set_config('fixture.actor',$1,false)", [n ? uid(n) : '']); await db.exec('set role authenticated'); };
-  const submit = "select * from submit_finance_admin_request($1,'Office supplies','Printer cartridges','propel_expenses',12500,null,null)";
+  const submit = "select * from submit_finance_admin_request($1,'Office supplies','Printer cartridges','glasshouse_expenses',12500,null,null)";
   try {
     await db.exec(`
       create role anon; create role authenticated; create schema auth; create schema storage;
@@ -42,17 +42,17 @@ const { PGlite } = require('@electric-sql/pglite');
     check(Number(request.amount) === 12500 && request.request_number === 1, 'Amount and separate request number');
     const retry = (await rows(submit,[uid(101)]))[0];
     check(retry.id === request.id && (await rows('select id from finance_admin_requests')).length === 1, 'Retry is idempotent');
-    await denied("select submit_finance_admin_request($1,'Changed','Printer cartridges','propel_expenses',12500,null,null)",[uid(101)]);
+    await denied("select submit_finance_admin_request($1,'Changed','Printer cartridges','glasshouse_expenses',12500,null,null)",[uid(101)]);
     await denied("update finance_admin_requests set status='approved'");
     await denied('delete from finance_admin_requests');
     await denied("insert into finance_admin_requests(id) values($1)",[uid(102)]);
     await denied("select review_finance_admin_request($1,'approved','')",[uid(101)]);
     for (const amount of ['0','-1','1.001','NaN','Infinity','1000000000000']) {
-      await denied("select submit_finance_admin_request($1,'Test','','propel_expenses',$2,null,null)",[uid(102),amount]);
+      await denied("select submit_finance_admin_request($1,'Test','','glasshouse_expenses',$2,null,null)",[uid(102),amount]);
     }
-    await denied("select submit_finance_admin_request($1,'   ','','propel_expenses',1,null,null)",[uid(102)]);
+    await denied("select submit_finance_admin_request($1,'   ','','glasshouse_expenses',1,null,null)",[uid(102)]);
     await denied("select submit_finance_admin_request($1,'Test','','facility',1,null,null)",[uid(102)]);
-    await denied("select submit_finance_admin_request($1,'Test','','propel_expenses',1,'missing',null)",[uid(102)]);
+    await denied("select submit_finance_admin_request($1,'Test','','glasshouse_expenses',1,'missing',null)",[uid(102)]);
     const invoice = `${uid(1)}/${uid(102)}/${uid(201)}.pdf`;
     await rows("insert into storage.objects values('finance-admin-invoices',$1)",[invoice]);
     await rows("select submit_finance_admin_request($1,'Invoice','','administrative_cost',500,'vendor',$2)",[uid(102),invoice]);
@@ -64,7 +64,7 @@ const { PGlite } = require('@electric-sql/pglite');
     check((await rows('select * from finance_admin_requests')).length === 0,'Other Finance user cannot read requests');
     check((await rows('select * from storage.objects')).length === 0,'Other Finance user cannot read attachment');
     await denied(submit,[uid(101)]);
-    await denied("select submit_finance_admin_request($1,'Test','','propel_expenses',1,null,$2)",[uid(103),invoice]);
+    await denied("select submit_finance_admin_request($1,'Test','','glasshouse_expenses',1,null,$2)",[uid(103),invoice]);
     for (const n of [4,5,6,7,8]) {
       await actor(n);
       check((await rows('select * from finance_admin_requests')).length === 0,`${roles[n-1]} cannot read requests`);

@@ -2,7 +2,8 @@ import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Route, Send, CheckCircle, AlertTriangle } from 'lucide-react';
 import { useStore } from '../../store/useStore';
-import { ensureChecklistInstances, instanceId, isChecklistMissed, isDueToday, scheduleLabel } from '../../lib/checklists';
+import { buildChecklistInstance, ensureChecklistInstances, instanceId, isChecklistMissed, isDueToday, scheduleLabel } from '../../lib/checklists';
+import { DEMO_MODE } from '../../lib/AuthContext';
 import FlagCommentPanel from '../../components/shared/FlagCommentPanel';
 import type { Checklist, ChecklistItem } from '../../types';
 import { formatDate } from '../../utils/helpers';
@@ -28,6 +29,19 @@ export default function FMDailyWalk({ embedded }: { embedded?: boolean } = {}) {
 
   useEffect(() => {
     if (!siteId || !currentUser) return;
+    if (DEMO_MODE) {
+      const existing = new Set(checklists.map(c => c.id));
+      const created = checklistTemplates
+        .filter(t => t.siteId === siteId && isDueToday(t) && !existing.has(instanceId(t)))
+        .map(t => buildChecklistInstance(t, siteId))
+        .filter(c => c.items.length > 0);
+      if (created.length) useStore.setState(s => {
+        const have = new Set(s.checklists.map(c => c.id));
+        const fresh = created.filter(c => !have.has(c.id));
+        return fresh.length ? { checklists: [...s.checklists, ...fresh] } : s;
+      });
+      return;
+    }
     void ensureChecklistInstances(siteId, checklistTemplates, checklists);
   }, [siteId, currentUser, checklistTemplates, checklists]);
 

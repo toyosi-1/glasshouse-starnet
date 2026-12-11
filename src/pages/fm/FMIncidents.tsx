@@ -24,6 +24,7 @@ export default function FMIncidents() {
   const { currentUser, users, sites, incidents, requests, createIncident, updateIncident, activeSiteId } = useStore();
   const isSupervisor = currentUser?.role === 'supervisor';
   const canEdit = ['facility_manager', 'admin'].includes(currentUser?.role ?? '');
+  const canLog = canEdit || currentUser?.role === 'technician';
   const oversightIds = getUserSiteIds(currentUser, users, ppmToday());
   const accessibleSites = isSupervisor && oversightIds.length ? sites.filter(site => oversightIds.includes(site.id)) : sites;
   const [facilityFilter, setFacilityFilter] = useState('all');
@@ -106,10 +107,10 @@ export default function FMIncidents() {
         </div>
       </div>
 
-      {canEdit && <button onClick={() => { setEditing(null); setTitle(''); setDescription(''); setCategory(''); setSeverity('medium'); setLocationDetail(''); setAssessment(''); setSequenceOfEvents(''); setSecurityMeasures(''); setPhotos([]); setShowForm(true); }} className="btn-primary"><Plus size={14} />Log incident</button>}
+      {canLog && <button onClick={() => { setEditing(null); setTitle(''); setDescription(''); setCategory(''); setSeverity('medium'); setLocationDetail(''); setAssessment(''); setSequenceOfEvents(''); setSecurityMeasures(''); setPhotos([]); setShowForm(true); }} className="btn-primary"><Plus size={14} />Log incident</button>}
       {isSupervisor && <label className="block text-sm font-semibold">Facility<SearchableSelect className="select mt-1" value={visibleFacility} onChange={event => setFacilityFilter(event.target.value)}><option value="all">All authorised facilities</option>{accessibleSites.map(site => <option key={site.id} value={site.id}>{site.name}</option>)}</SearchableSelect></label>}
 
-      {canEdit && showForm && (
+      {canLog && showForm && (
         <form onSubmit={submit} className="card p-5 space-y-4">
           <div className="flex items-center justify-between"><h2 className="font-black text-slate-900">{editing ? 'Update incident report' : 'New incident'}</h2><button type="button" onClick={() => { setShowForm(false); setEditing(null); }}><XCircle size={18} className="text-slate-400" /></button></div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

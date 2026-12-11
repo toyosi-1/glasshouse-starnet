@@ -17,7 +17,6 @@ const ROLE_COLOR: Record<UserRole, string> = {
   tenant:           '#0F9D8A',
   landlord:         '#34D399',
   legal:            '#075E43',
-  md:               '#0B7A55',
   ict_admin:        '#0E8FA8',
   technician:       '#34D399',
 };

@@ -7,7 +7,7 @@ import { siteName, useScopeSiteId, periodLabel, prevPeriod, useSiteLeasing } fro
 import { formatDate, ROLE_LABELS } from '../../utils/helpers';
 import type { UserRole } from '../../types';
 import AppOverlay from '../../components/shared/AppOverlay';
-import { downloadFinanceWorkbook } from '../../lib/financeWorkbook';
+import { buildPackSheet, downloadCombinedPack } from './packReport';
 
 
 const OWNER_ROLES: UserRole[] = ['facility_manager', 'finance', 'legal', 'procurement', 'supervisor'];
@@ -16,7 +16,8 @@ const keyFromLabel = (label: string) => label.toLowerCase().replace(/[^a-z0-9]+/
 export default function PackManager() {
   const siteId = useScopeSiteId();
   const { appUser } = useAuth();
-  const { sites, packSections, landlordPacks, packItems, insurancePolicies, faultReports,
+  const { sites, packSections, landlordPacks, packItems, insurancePolicies, faultReports, tenants,
+    propertyUnits, serviceChargeInvoices, treasury, ppmSchedules, facilityVendorSLAs, vendors,
     savePackSectionCfg, savePackEntry, savePack } = useStore();
   const lease = useSiteLeasing(siteId);
   const sitePolicies = insurancePolicies.filter(p => p.siteId === siteId);
@@ -34,7 +35,7 @@ export default function PackManager() {
   const approved = items.filter(i => i.status === 'approved').length;
   const ready = enabled.length > 0 && approved === enabled.length;
   const myRole = appUser?.role;
-  const isOwner = (role: string) => role === myRole || myRole === 'legal' || myRole === 'md' || myRole === 'admin';
+  const isOwner = (role: string) => role === myRole || myRole === 'legal' || myRole === 'admin';
 
   const periods = useMemo(() => {
     const set = new Set([prevPeriod(), ...landlordPacks.filter(p => p.siteId === siteId).map(p => p.period)]);
@@ -57,13 +58,15 @@ export default function PackManager() {
   const compile = async () => {
     setBusy('compile');
     try {
-      const rows: (string | number | undefined)[][] = [['Pack', periodLabel(period)], ['Facility', siteName(sites, siteId ?? '')], ['Compiled', formatDate(new Date().toISOString())], []];
-      enabled.forEach(s => {
-        const item = items.find(i => i.sectionId === s.id);
-        rows.push([s.label, item?.status ?? 'pending', item?.note ?? '', item?.submittedAt ? formatDate(item.submittedAt) : '', JSON.stringify(item?.autoData ?? '')]);
-      });
-      await downloadFinanceWorkbook(`landlord-pack-${siteId}-${period}`, ['Section', 'Status', 'Note', 'Submitted', 'Data'], rows,
-        { Period: periodLabel(period), Facility: siteName(sites, siteId ?? ''), Sections: `${approved}/${enabled.length} approved` });
+      const ctx = { siteId: siteId!, period, sites, tenants, propertyUnits, serviceChargeInvoices,
+        treasury, faultReports, insurancePolicies, ppmSchedules, facilityVendorSLAs, vendors };
+      const sheets = enabled.map(s => buildPackSheet(s, items.find(i => i.sectionId === s.id), ctx));
+      await downloadCombinedPack(`landlord-pack-${siteId}-${period}`, {
+        'Pack': `${periodLabel(period)} — ${siteName(sites, siteId ?? '')}`,
+        'Status': 'issued',
+        'Sections': `${approved}/${enabled.length} approved`,
+        'Compiled': formatDate(new Date().toISOString()),
+      }, sheets);
       await savePack({ siteId: siteId!, period, status: 'issued', issuedBy: appUser?.id, issuedAt: new Date().toISOString() });
     } finally { setBusy(''); }
   };

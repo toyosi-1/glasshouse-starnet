@@ -61,7 +61,7 @@ const puppeteer = require('puppeteer');
     };
     await waitText('No administrative requests');
     check(await page.$$eval('#finance-test button', buttons => !buttons.some(button => button.textContent.trim() === 'Approve')), 'Finance has no approval controls');
-    check(await page.$$eval('#finance-test select', selects => [...selects[0].options].map(o => o.textContent).join('|') === 'Propel Expenses|Administrative Cost'), 'Only requested categories');
+    check(await page.$$eval('#finance-test select', selects => [...selects[0].options].map(o => o.textContent).join('|') === 'Glasshouse Expenses|Administrative Cost'), 'Only requested categories');
     await fillLabel('Short description', 'Stationery');
     await fillLabel('Additional information', 'For head office');
     await fillLabel('Invoice amount (NGN)', '3500.50');

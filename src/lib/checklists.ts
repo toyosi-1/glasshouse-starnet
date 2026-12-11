@@ -66,36 +66,41 @@ export function scheduleLabel(template: ChecklistTemplate) {
  * period. Instance ids are deterministic (template + period), so concurrent
  * callers converge on the same row.
  */
+/** Builds the deterministic checklist instance a template is due for this period. */
+export function buildChecklistInstance(template: ChecklistTemplate, siteId: string): Checklist {
+  const items: ChecklistItem[] = template.zones.filter(z => z.active).flatMap(zone =>
+    zone.items.map((item, index) => ({
+      id: `${zone.id}-${item.id}-${index}`,
+      label: item.name,
+      checked: false,
+      zone: zone.name,
+      responseType: item.type,
+      role: item.role,
+      unit: item.unit,
+    }))
+  );
+  return {
+    id: instanceId(template),
+    title: template.title,
+    siteId,
+    type: 'facility_inspection',
+    items,
+    submittedToAdmin: false,
+    createdAt: new Date().toISOString(),
+  };
+}
+
 export async function ensureChecklistInstances(
   siteId: string,
   templates: ChecklistTemplate[],
   checklists: Checklist[]
 ): Promise<void> {
   for (const template of templates.filter(t => t.siteId === siteId && isDueToday(t))) {
-    const id = instanceId(template);
-    if (checklists.some(c => c.id === id)) continue;
-    const items: ChecklistItem[] = template.zones.filter(z => z.active).flatMap(zone =>
-      zone.items.map((item, index) => ({
-        id: `${zone.id}-${item.id}-${index}`,
-        label: item.name,
-        checked: false,
-        zone: zone.name,
-        responseType: item.type,
-        role: item.role,
-        unit: item.unit,
-      }))
-    );
-    if (items.length === 0) continue;
+    if (checklists.some(c => c.id === instanceId(template))) continue;
+    const instance = buildChecklistInstance(template, siteId);
+    if (instance.items.length === 0) continue;
     try {
-      await createChecklistIfMissing({
-        id,
-        title: template.title,
-        siteId,
-        type: 'facility_inspection',
-        items,
-        submittedToAdmin: false,
-        createdAt: new Date().toISOString(),
-      });
+      await createChecklistIfMissing(instance);
     } catch (error) {
       console.error('Failed to generate scheduled checklist', error);
     }
