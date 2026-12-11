@@ -186,6 +186,7 @@ const selectedCases = cases.filter(([file]) => !process.env.RESPONSIVE_FILTER ||
         if (result.overflow) { failures++; console.error('FAIL', file, width, result.offenders); }
       }
       if (file === 'portal/LeasingPages#LeaseRegistry') {
+        await page.waitForSelector('.lease-workspace', { timeout: 15000 });
         const selectedTenant = await page.evaluate(() => {
           const tenant = window.testStore.getState().tenants.find(t => window.testStore.getState().propertyUnits.some(u => u.current_tenant_id === t.id));
           if (!tenant) return null;
@@ -195,7 +196,7 @@ const selectedCases = cases.filter(([file]) => !process.env.RESPONSIVE_FILTER ||
         });
         assert.ok(selectedTenant, 'Lease fixture must include an occupied space');
         await page.waitForFunction(name => [...document.querySelectorAll('aside h3')].some(h => h.textContent === name), {}, selectedTenant);
-        for (const section of ['Tenant accounts', 'Billing', 'Timeline', 'Vacancy', 'Lease register', 'Expiring', 'Overview']) {
+        for (const section of ['Overview', 'Tenants', 'Billing', 'Collections', 'Leases']) {
           const found = await page.evaluate(section => { const button = [...document.querySelectorAll('button')].find(b => b.textContent.trim() === section); if (!button) return false; button.click(); return true; }, section);
           assert.ok(found, `Missing lease section: ${section}`);
           await new Promise(resolve => setTimeout(resolve, 100));
