@@ -52,15 +52,12 @@ export function SearchableSelect({ value, onChange, children, className = '', di
     if (!el) return;
     const r = el.getBoundingClientRect();
     const spaceBelow = window.innerHeight - r.bottom - 8;
-    const spaceAbove = r.top - 8;
-    const openUp = spaceBelow < 260 && spaceAbove > spaceBelow;
-    const room = openUp ? spaceAbove : spaceBelow;
     const width = Math.max(r.width, 224);
     setRect({
-      top: openUp ? Math.max(8, r.top - Math.min(room, 260) - 4) : r.bottom + 4,
+      top: r.bottom + 4,
       left: Math.max(8, Math.min(r.left, window.innerWidth - width - 8)),
       width,
-      maxHeight: Math.max(120, Math.min(room, 220)),
+      maxHeight: Math.max(120, Math.min(spaceBelow, 220)),
     });
   };
 
@@ -89,9 +86,28 @@ export function SearchableSelect({ value, onChange, children, className = '', di
     onChange?.({ target: { value: item.value }, currentTarget: { value: item.value } } as React.ChangeEvent<HTMLSelectElement>);
   };
 
+  const typeahead = useRef({ buf: '', at: 0 });
+
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (!open) {
-      if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') { e.preventDefault(); setQuery(''); setHighlight(0); setOpen(true); }
+      if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') { e.preventDefault(); setQuery(''); setHighlight(0); setOpen(true); return; }
+      // Native-style typeahead: letters jump to the option starting with them;
+      // repeating the same letter cycles through its matches.
+      if (e.key.length === 1 && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        const now = Date.now();
+        typeahead.current.buf = now - typeahead.current.at < 600 ? typeahead.current.buf + e.key.toLowerCase() : e.key.toLowerCase();
+        typeahead.current.at = now;
+        const buf = typeahead.current.buf;
+        const enabled = options.filter(o => !o.disabled);
+        let hit: OptionItem | undefined;
+        if (/^(.)\1+$/.test(buf)) {
+          const matches = enabled.filter(o => o.label.toLowerCase().startsWith(buf[0]) || o.value.toLowerCase().startsWith(buf[0]));
+          hit = matches[(matches.findIndex(o => o.value === effective) + 1) % matches.length] ?? matches[0];
+        } else {
+          hit = enabled.find(o => o.label.toLowerCase().startsWith(buf) || o.value.toLowerCase().startsWith(buf));
+        }
+        if (hit) choose(hit);
+      }
       return;
     }
     if (e.key === 'Escape') { e.preventDefault(); setOpen(false); }
