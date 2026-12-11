@@ -121,7 +121,18 @@ export function SearchableSelect({ value, onChange, children, className = '', di
   return (
     <div ref={rootRef} className="relative">
       {hiddenSelect}
-      <button ref={buttonRef} type="button" disabled={disabled} onClick={() => { setQuery(''); setHighlight(0); setOpen(o => { if (!o) measure(); return !o; }); }} onKeyDown={onKeyDown}
+      <button ref={buttonRef} type="button" disabled={disabled} onClick={() => { setQuery(''); setHighlight(0); setOpen(o => {
+        if (!o) {
+          // Tight on space below? Scroll the trigger toward centre first so the
+          // list still opens downward with room — never flip upward.
+          const btn = buttonRef.current;
+          if (btn && window.innerHeight - btn.getBoundingClientRect().bottom < 220) {
+            btn.scrollIntoView({ block: 'center' });
+            requestAnimationFrame(measure);
+          } else measure();
+        }
+        return !o;
+      }); }} onKeyDown={onKeyDown}
         className={`${className} ss-trigger flex items-center justify-between gap-2 text-left disabled:opacity-60`} aria-haspopup="listbox" aria-expanded={open}>
         <span className={`truncate ${current?.value === '' ? 'text-slate-400' : ''}`}>{current?.label ?? '—'}</span>
         <ChevronDown size={14} className={`shrink-0 text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`} />

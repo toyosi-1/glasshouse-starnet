@@ -379,7 +379,7 @@ export default function FinanceLedger() {
 
   const docRow = (d: FinDocument) => (
     <div key={d.id} className="px-4 py-3">
-    <div className="flex items-center gap-3 text-sm">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm">
       <span className="font-mono text-xs font-bold text-slate-500 w-20 flex-shrink-0">{d.no}</span>
       <span className="text-xs text-slate-400 w-20 flex-shrink-0">{d.date}</span>
       <span className="flex-1 font-semibold text-slate-700 truncate">{d.contactId ? contactName(d.contactId) : String(d.payload.memo ?? KIND_LABEL[d.kind])}</span>
@@ -1078,7 +1078,7 @@ export default function FinanceLedger() {
                   const standalone = !e.sourceId || !srcDoc;
                   return (
                     <div key={e.id} className="px-4 py-3">
-                      <div className="flex items-center gap-3 text-sm">
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm">
                         <span className="font-mono text-xs font-bold text-slate-500 w-24 flex-shrink-0">{e.no}</span>
                         <span className="text-xs text-slate-400 w-20 flex-shrink-0">{e.date}</span>
                         <span className={`badge ${e.source === 'journal' ? 'bg-violet-100 text-violet-700' : e.source === 'fx' ? 'bg-sky-100 text-sky-700' : 'bg-slate-100 text-slate-600'}`}>{e.source}</span>
