@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 
 export function PageHead({ title, sub, children }: { title: string; sub?: string; children?: ReactNode }) {
   return (
-    <div className="dash-header">
+    <div className="dash-header flex flex-wrap items-center justify-between gap-3">
       <div className="min-w-0 flex-1">
         <h1 className="page-title" style={{ margin: 0 }}>{title}</h1>
         {sub && <p className="page-subtitle">{sub}</p>}

@@ -44,7 +44,7 @@ export default function TenantPortal() {
               ['Lease status', myTenant.leaseStatus?.replace('_', ' ') ?? 'active'], ['Next rent due', myTenant.nextRentDate ? formatDate(myTenant.nextRentDate) : '—'],
               ['Last payment', myTenant.lastPaymentDate ? formatDate(myTenant.lastPaymentDate) : '—'], ['Account status', myTenant.status.replace('_', ' ')],
             ].map(([k, v]) => (
-              <div key={k}><p className="text-[11px]" style={{ color: 'var(--gh-muted)' }}>{k}</p><p className="font-semibold text-[13px]" style={{ color: 'var(--gh-text)' }}>{v}</p></div>
+              <div key={k}><p className="text-[11px]" style={{ color: 'var(--gh-muted)' }}>{k}</p><p className="font-semibold text-[13px] first-letter:uppercase" style={{ color: 'var(--gh-text)' }}>{v}</p></div>
             ))}
           </div>
         </div>

@@ -23,7 +23,7 @@ export default function DeletePPMScheduleButton({ schedule }: { schedule: PPMSch
     }
   };
   return <div className="space-y-1">
-    <button type="button" className="btn-secondary text-xs text-red-600 w-full" aria-label={`Delete PPM schedule ${schedule.title}`} disabled={busy} onClick={() => void remove()}>{busy ? <Loader2 size={12} className="animate-spin" /> : <Trash2 size={12} />}{busy ? 'Deleting…' : 'Delete schedule'}</button>
+    <button type="button" className="btn-secondary text-xs text-red-600" aria-label={`Delete PPM schedule ${schedule.title}`} disabled={busy} onClick={() => void remove()}>{busy ? <Loader2 size={12} className="animate-spin" /> : <Trash2 size={12} />}{busy ? 'Deleting…' : 'Delete schedule'}</button>
     {error && <p role="alert" className="text-xs text-red-600 max-w-xs">{error}</p>}
   </div>;
 }

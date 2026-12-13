@@ -1,6 +1,172 @@
-.lease-workspace{--lease-ink:#141414;--lease-muted:#5f5f5a;--lease-border:#e6e5e0;background:#f4f4f1;color:var(--lease-ink);border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:18px;min-width:0;font-family:Inter,system-ui,sans-serif}
-.lease-workspace h1,.lease-workspace h2,.lease-workspace h3,.lease-dialog h2,.lease-dialog h3{margin:0;font-weight:650;letter-spacing:-.02em}.lease-workspace h1{font-size:24px}.lease-workspace h2{font-size:28px}.lease-workspace h3{font-size:18px}.lease-muted{font-size:12px;color:#5f5f5a}.lease-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;min-width:0}.lease-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.lease-card{background:#fff;border:1px solid #e6e5e0;border-radius:18px;padding:20px;min-width:0}.lease-button{min-height:44px;padding:9px 16px;border-radius:12px;border:1px solid #141414;background:#141414;color:#fff;font-size:13px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;max-width:100%}.lease-button:hover{background:#30302e;color:#fff}.lease-button:disabled{opacity:.45;cursor:not-allowed}.lease-button.secondary{background:#fff;color:#141414;border-color:#dad8d1}.lease-button.danger{background:#9a3412;border-color:#9a3412}.lease-button.small{min-height:36px;padding:6px 10px;font-size:12px}.lease-tabs{display:flex;gap:3px;padding:4px;background:#e9e8e3;border-radius:13px;overflow-x:auto;max-width:100%}.lease-tabs button{flex-shrink:0;min-height:40px;padding:6px 13px;border-radius:9px;font-size:13px;font-weight:600;white-space:nowrap}.lease-tabs button[aria-pressed=true]{background:#fff;box-shadow:0 1px 3px #0002}.lease-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.lease-kpi{background:#fff;text-align:left;border:1px solid #e6e5e0;border-radius:16px;padding:15px;display:flex;flex-direction:column;gap:7px;min-width:0}.lease-kpi strong{font-size:24px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}.lease-progress{height:5px;display:block;background:#efeeea;border-radius:99px;overflow:hidden;width:100%}.lease-progress span{height:100%;display:block;border-radius:99px;background:#1f4fd1}.lease-overview{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(260px,1fr);gap:18px;align-items:start}.lease-stack{display:flex;flex-direction:column;gap:7px}.lease-floor{display:flex;gap:8px;min-width:0}.lease-floor-label{width:58px;flex-shrink:0;display:flex;align-items:center;justify-content:center;flex-direction:column;font-size:12px;font-weight:700;background:#fff;border:1px solid #e6e5e0;border-radius:8px;padding:6px 2px;overflow-wrap:anywhere}.lease-zone-head,.lease-zones{display:flex;gap:6px;min-width:0;flex:1}.lease-zone-head{font-size:10px;text-transform:uppercase;font-weight:700;color:#5f5f5a;padding-left:66px}.lease-zone{display:flex;gap:3px;min-width:0}.lease-segment{border-radius:8px;padding:7px 8px;text-align:left;min-width:0;min-height:48px;display:flex;flex-direction:column;justify-content:center;overflow:hidden;transition:opacity .15s,box-shadow .15s}.lease-segment span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%;font-size:11px}.lease-segment strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;max-width:100%}.lease-legend{display:flex;flex-wrap:wrap;gap:8px 14px;font-size:11px;border-top:1px solid #eee;padding-top:12px}.lease-legend span{display:inline-flex;gap:5px;align-items:center}.lease-legend i{width:12px;height:12px;border-radius:3px;display:inline-block}.lease-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.lease-detail{display:flex;flex-direction:column;gap:14px;min-width:0}.lease-detail p,.lease-card p{overflow-wrap:anywhere}.lease-stat{display:flex;flex-direction:column;gap:4px;min-width:0}.lease-stat strong{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.lease-stat-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}.lease-account-layout{display:grid;grid-template-columns:230px minmax(0,1fr);gap:18px;align-items:start}.lease-account-list{display:flex;flex-direction:column;gap:8px}.lease-account-list button{padding:14px;border:1px solid #e6e5e0;border-radius:12px;background:#fff;text-align:left;min-width:0;overflow-wrap:anywhere}.lease-account-list button[aria-pressed=true]{border-color:#1f4fd1;background:#f2f5fd}.lease-badge{display:inline-flex;align-items:center;border-radius:999px;padding:4px 9px;font-size:11px;font-weight:700;white-space:nowrap;max-width:100%}.lease-table-wrap{max-width:100%;overflow-x:auto;border:1px solid #e6e5e0;border-radius:12px;min-width:0}.lease-table{width:100%;border-collapse:collapse;font-size:12px}.lease-table th,.lease-table td{padding:11px 12px;text-align:left;white-space:nowrap;border-bottom:1px solid #ecebe6;vertical-align:middle}.lease-table th{font-weight:600;font-size:11px;background:#fafaf8;color:#55554f}.lease-table tr:last-child td{border-bottom:0}.lease-table td.number,.lease-table th.number{text-align:right;font-variant-numeric:tabular-nums}.lease-table button:not(.lease-button){color:#1f4fd1;font-weight:600;min-height:36px}.lease-timeline-row{display:grid;grid-template-columns:160px minmax(0,1fr);gap:12px;align-items:center;padding:9px 0}.lease-timeline-track{height:32px;position:relative;background:repeating-linear-gradient(to right,#f6f5f1 0,#f6f5f1 calc(20% - 1px),#deddd7 calc(20% - 1px),#deddd7 20%);border-radius:7px;min-width:0}.lease-timeline-bar{position:absolute;top:4px;height:24px;border-radius:6px;min-width:3px;overflow:hidden;text-align:left;font-size:10px;padding:3px 5px;white-space:nowrap}.lease-review-dot{position:absolute;top:11px;width:9px;height:9px;border-radius:50%;background:#141414;border:2px solid #fff;transform:translateX(-50%)}.lease-today-line{position:absolute;top:0;bottom:0;border-left:2px solid #c2410c;pointer-events:none}.lease-event{border-top:1px solid #eeede8;padding-top:12px;display:flex;flex-direction:column;gap:5px}.lease-alert{border-radius:12px;padding:12px;background:#fff7ed;color:#9a3412;font-size:13px;overflow-wrap:anywhere}.lease-error{background:#fef2f2;color:#991b1b}.lease-dialog{width:100%;max-width:1080px;background:#f4f4f1;color:#141414;border:1px solid #e6e5e0;border-radius:18px;padding:22px;display:flex;flex-direction:column;gap:18px;min-width:0}.lease-dialog.narrow{max-width:650px}.lease-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.lease-field{display:flex;flex-direction:column;gap:6px;min-width:0;font-size:12px;font-weight:600;color:#55554f}.lease-field.wide{grid-column:1/-1}.lease-dialog input:not([type=checkbox]),.lease-dialog textarea,.lease-dialog select{width:100%;min-width:0;min-height:44px;border:1px solid #dad8d1;background:#fff;color:#141414;border-radius:10px;padding:10px 12px;font-size:14px;font-weight:400}.lease-dialog textarea{min-height:80px}.lease-check{display:flex;align-items:center;gap:8px;font-size:12px;min-height:40px}.lease-paper{background:#fff;border-radius:6px;padding:28px;font-size:12px;line-height:1.6;color:#1d1d1b;min-width:0;overflow-wrap:anywhere}.lease-paper h3{font-size:21px;letter-spacing:.02em}.lease-paper p{margin:8px 0}.lease-notice-layout{display:grid;grid-template-columns:minmax(220px,.8fr) minmax(0,1.3fr);gap:18px;align-items:start}.lease-document-totals{margin-left:auto;max-width:360px;display:flex;flex-direction:column;gap:6px;padding-top:16px}.lease-document-totals div{display:flex;justify-content:space-between;gap:14px}.lease-notice-line{display:flex;gap:9px;border-top:1px solid #e6e5e0;padding:10px 0;font-size:12px;align-items:start}.lease-notice-line input{flex-shrink:0;margin-top:3px}.lease-notice-line label{min-width:0;overflow-wrap:anywhere}.lease-notice-line strong{display:block}.lease-account-header{border-top:5px solid #c9ddf7}.lease-workspace :focus-visible,.lease-dialog :focus-visible{outline:2px solid #1f4fd1;outline-offset:3px}.lease-swatch{width:10px;height:10px;display:inline-block;border-radius:3px;margin-right:6px}.lease-empty{padding:24px;text-align:center;color:#5f5f5a;font-size:13px}
-@media(max-width:1200px){.lease-overview{grid-template-columns:1fr}.lease-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:768px){.lease-workspace{padding:14px}.lease-account-layout,.lease-notice-layout{grid-template-columns:1fr}.lease-account-list{display:flex;flex-direction:row;overflow-x:auto;padding-bottom:5px}.lease-account-list button{min-width:180px}.lease-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.lease-grid{grid-template-columns:1fr}.lease-dialog{padding:16px}.lease-paper{padding:18px}.lease-segment{padding:6px 4px}.lease-tabs button,.lease-button.small{min-height:44px}.lease-workspace h2{font-size:23px}.lease-dialog input:not([type=checkbox]),.lease-dialog textarea,.lease-dialog select{font-size:16px}.lease-timeline-row{grid-template-columns:100px minmax(0,1fr)}.lease-timeline-row>button{font-size:10px}}
-@media(max-width:479px){.lease-kpis,.lease-form-grid,.lease-stat-grid{grid-template-columns:1fr}.lease-workspace{padding:10px}.lease-card{padding:14px}.lease-floor-label{width:38px;font-size:10px}.lease-zone-head{padding-left:46px}.lease-kpi strong{font-size:23px}.lease-actions{width:100%}.lease-paper{padding:12px}}
-@media print{body:has(.lease-paper) #root,body:has(.lease-paper) .app-overlay>*{display:none!important}.app-overlay:has(.lease-paper){position:static!important;display:block!important;overflow:visible!important;padding:0!important;background:#fff!important}.app-overlay>.lease-dialog:has(.lease-paper){display:block!important;border:0;padding:0;max-width:none;background:#fff}.lease-dialog:has(.lease-paper)>:not(.lease-notice-layout):not(.lease-paper){display:none!important}.lease-notice-layout{display:block}.lease-notice-layout>.lease-detail{display:none}.lease-paper{box-shadow:none;padding:0}.lease-paper .lease-table-wrap{overflow:visible;border:0}.lease-paper .lease-table th,.lease-paper .lease-table td{white-space:normal;padding:6px}}
+.lease-workspace, .lease-dialog {
+  --l-ink: var(--gh-text); --l-muted: var(--gh-text-2); --l-faint: var(--gh-muted);
+  --l-border: var(--gh-border-2); --l-line: var(--gh-border);
+  --l-surface: var(--gh-surface-solid); --l-surface-2: var(--gh-surface-2); --l-track: var(--gh-surface-3);
+  --l-accent: var(--green); --l-accent-bg: var(--green-bg); --l-accent-txt: var(--green-txt);
+  --l-vacant: repeating-linear-gradient(135deg, var(--gh-surface-2) 0 6px, var(--gh-surface-3) 6px 12px);
+  color: var(--l-ink); min-width: 0;
+}
+.lease-workspace { display: flex; flex-direction: column; gap: 16px; }
+.lease-workspace h1, .lease-workspace h2, .lease-workspace h3, .lease-dialog h2, .lease-dialog h3 { margin: 0; font-family: 'Fraunces', Georgia, serif; font-weight: 700; letter-spacing: -.015em; color: var(--l-ink); }
+.lease-workspace h1 { font-size: 22px; line-height: 1.2; }
+.lease-workspace h2 { font-size: 20px; line-height: 1.25; }
+.lease-workspace h3, .lease-dialog h3 { font-size: 15px; line-height: 1.35; }
+.lease-dialog h2 { font-size: 20px; }
+.lease-muted { font-size: 12px; line-height: 1.5; color: var(--l-muted); }
+.lease-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
+.lease-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.lease-mark { width: 40px; height: 40px; flex-shrink: 0; display: grid; place-items: center; border-radius: 12px; background: var(--l-accent-bg); color: var(--l-accent-txt); }
+.lease-card { background: var(--l-surface); border: 1px solid var(--l-line); border-radius: var(--rl); padding: 18px; min-width: 0; box-shadow: var(--shadow); }
+.lease-detail { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.lease-detail p, .lease-card p { overflow-wrap: anywhere; }
+
+.lease-button { min-height: 40px; padding: 8px 14px; border-radius: 10px; border: 1px solid transparent; background: linear-gradient(135deg, #0FA674, #0A7F58 60%, #086B4A); color: #fff; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; max-width: 100%; box-shadow: 0 1px 3px rgba(9,80,55,.22), inset 0 1px 0 rgba(255,255,255,.22); transition: background .15s, border-color .15s, transform .1s; }
+.lease-button:hover { background: linear-gradient(135deg, #12B57F, #0B8A60 60%, #097450); color: #fff; }
+.lease-button:active { transform: translateY(1px); }
+.lease-button:disabled { opacity: .45; cursor: not-allowed; }
+.lease-button.secondary { background: var(--l-surface); color: var(--l-ink); border-color: var(--l-border); box-shadow: none; }
+.lease-button.secondary:hover { background: var(--l-surface-2); border-color: var(--l-accent); }
+.lease-button.danger { background: var(--red); }
+.lease-button.small { min-height: 34px; padding: 5px 10px; font-size: 12px; align-self: flex-start; }
+.lease-button > span:not(.sr-only) { background: rgba(255,255,255,.22); border-radius: 999px; padding: 0 7px; font-size: 11px; line-height: 18px; }
+
+.lease-tabs { display: flex; align-self: flex-start; gap: 2px; padding: 3px; background: var(--l-track); border-radius: 12px; overflow-x: auto; max-width: 100%; scrollbar-width: none; }
+.lease-tabs::-webkit-scrollbar { display: none; }
+.lease-tabs button { flex-shrink: 0; min-height: 36px; padding: 6px 13px; border-radius: 9px; font-size: 13px; font-weight: 600; white-space: nowrap; color: var(--l-muted); transition: background .15s, color .15s; }
+.lease-tabs button:hover { color: var(--l-ink); }
+.lease-tabs button[aria-pressed=true] { background: var(--l-surface); color: var(--l-ink); box-shadow: 0 1px 3px rgba(0,0,0,.14); }
+
+.lease-kpis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+.lease-kpi { background: var(--l-surface); text-align: left; border: 1px solid var(--l-line); border-radius: var(--rl); padding: 12px 14px; display: flex; flex-direction: column; gap: 5px; min-width: 0; box-shadow: var(--shadow); transition: border-color .15s, transform .15s; }
+.lease-kpi:hover { border-color: var(--l-accent); transform: translateY(-1px); }
+.lease-kpi > .lease-muted:first-child { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--l-faint); }
+.lease-kpi strong { font-family: 'Fraunces', Georgia, serif; font-size: clamp(16px, 1.45vw, 21px); line-height: 1.15; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.lease-kpi[data-tone=bad] strong { color: var(--red); }
+.lease-kpi[data-tone=warn] strong { color: var(--amber-txt); }
+.lease-progress { height: 4px; display: block; background: var(--l-track); border-radius: 99px; overflow: hidden; width: 100%; }
+.lease-progress span { height: 100%; display: block; border-radius: 99px; background: var(--l-accent); }
+.lease-kpi[data-tone=bad] .lease-progress span { background: var(--red); }
+
+.lease-overview { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(280px, 1fr); gap: 16px; align-items: start; }
+.lease-stack { display: flex; flex-direction: column; gap: 6px; }
+.lease-floor { display: flex; gap: 8px; min-width: 0; }
+.lease-floor-label { width: 58px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; flex-direction: column; font-size: 11px; font-weight: 700; background: var(--l-surface-2); border: 1px solid var(--l-line); border-radius: 8px; padding: 6px 2px; text-align: center; overflow-wrap: anywhere; }
+.lease-zone-head, .lease-zones { display: flex; gap: 6px; min-width: 0; flex: 1; }
+.lease-zone-head { font-size: 10px; text-transform: uppercase; letter-spacing: .06em; font-weight: 700; color: var(--l-faint); padding-left: 66px; }
+.lease-zone { display: flex; gap: 3px; min-width: 0; }
+.lease-segment { border-radius: 8px; padding: 7px 9px; text-align: left; min-width: 0; min-height: 50px; display: flex; flex-direction: column; justify-content: center; overflow: hidden; transition: opacity .15s, box-shadow .15s, transform .15s; }
+.lease-segment:hover { transform: translateY(-1px); }
+.lease-segment span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; font-size: 11px; opacity: .8; }
+.lease-segment strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; max-width: 100%; }
+.lease-segment[data-vacant] { background: var(--l-vacant); color: var(--l-muted); border: 1px dashed var(--l-border); }
+.lease-legend { display: flex; flex-wrap: wrap; gap: 8px 14px; font-size: 11px; color: var(--l-muted); border-top: 1px solid var(--l-line); padding-top: 12px; }
+.lease-legend span { display: inline-flex; gap: 6px; align-items: center; }
+.lease-legend i { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
+.lease-legend i[data-vacant] { background: var(--l-vacant); border: 1px solid var(--l-border); }
+.lease-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.lease-stat { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.lease-stat strong { font-size: 14px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.lease-stat-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.lease-summary .lease-stat { flex-direction: row; justify-content: space-between; align-items: baseline; gap: 12px; padding-bottom: 8px; border-bottom: 1px dashed var(--l-line); }
+.lease-summary .lease-stat strong { text-align: right; }
+
+.lease-account-layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 16px; align-items: start; }
+.lease-account-list { display: flex; flex-direction: column; gap: 8px; }
+.lease-account-list button { padding: 12px 14px; border: 1px solid var(--l-line); border-radius: 12px; background: var(--l-surface); text-align: left; min-width: 0; overflow-wrap: anywhere; transition: border-color .15s, background .15s; }
+.lease-account-list button:hover { border-color: var(--l-border); }
+.lease-account-list button[aria-pressed=true] { border-color: var(--l-accent); background: var(--l-accent-bg); }
+.lease-account-header { border-top: 4px solid var(--l-accent); }
+.lease-swatch { width: 10px; height: 10px; display: inline-block; border-radius: 3px; margin-right: 7px; }
+.lease-badge { display: inline-flex; align-items: center; align-self: flex-start; border-radius: 999px; padding: 3px 10px; font-size: 11px; font-weight: 700; white-space: nowrap; max-width: 100%; }
+
+.lease-table-wrap { max-width: 100%; overflow-x: auto; border: 1px solid var(--l-line); border-radius: 12px; min-width: 0; }
+.lease-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.lease-table th, .lease-table td { padding: 10px 12px; text-align: left; white-space: nowrap; border-bottom: 1px solid var(--l-line); vertical-align: middle; font-variant-numeric: tabular-nums; }
+.lease-table th { font-weight: 600; font-size: 10.5px; text-transform: uppercase; letter-spacing: .04em; background: var(--l-surface-2); color: var(--l-faint); }
+.lease-table tbody tr:hover td { background: var(--l-surface-2); }
+.lease-table tr:last-child td { border-bottom: 0; }
+.lease-table button:not(.lease-button) { color: var(--l-accent-txt); font-weight: 600; min-height: 32px; margin-right: 10px; }
+.lease-table button:not(.lease-button):hover { text-decoration: underline; }
+
+.lease-timeline-row { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 12px; align-items: center; padding: 8px 0; font-size: 12px; font-weight: 600; }
+.lease-timeline-track { height: 30px; position: relative; background: repeating-linear-gradient(to right, var(--l-surface-2) 0, var(--l-surface-2) calc(20% - 1px), var(--l-border) calc(20% - 1px), var(--l-border) 20%); border-radius: 7px; min-width: 0; }
+.lease-timeline-bar { position: absolute; top: 4px; height: 22px; border-radius: 6px; min-width: 3px; overflow: hidden; text-align: left; font-size: 10px; font-weight: 600; padding: 3px 6px; white-space: nowrap; color: #141414; }
+.lease-timeline-bar[data-ended] { background: var(--l-track); color: var(--l-muted); }
+.lease-review-dot { position: absolute; top: 10px; width: 9px; height: 9px; border-radius: 50%; background: #141414; border: 2px solid #fff; transform: translateX(-50%); }
+.lease-today-line { position: absolute; top: -3px; bottom: -3px; border-left: 2px solid var(--red); pointer-events: none; }
+.lease-event { border-top: 1px solid var(--l-line); padding-top: 12px; display: flex; flex-direction: column; gap: 5px; }
+.lease-alert { border-radius: 12px; padding: 11px 14px; background: var(--amber-bg); color: var(--amber-txt); border: 1px solid color-mix(in srgb, var(--amber) 28%, transparent); font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+.lease-alert[role=status] { background: var(--green-bg); color: var(--green-txt); border-color: color-mix(in srgb, var(--green) 28%, transparent); }
+.lease-error { background: var(--red-bg); color: var(--red-txt); border-color: color-mix(in srgb, var(--red) 28%, transparent); }
+.lease-empty { padding: 26px 16px; text-align: center; color: var(--l-muted); font-size: 13px; border: 1px dashed var(--l-border); border-radius: 12px; }
+
+.app-overlay:has(> .lease-dialog) { background: rgba(6,20,14,.55); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+.lease-dialog { width: 100%; max-width: 1080px; margin: auto; background: var(--l-surface); border: 1px solid var(--l-line); border-radius: var(--rxl); padding: 22px; display: flex; flex-direction: column; gap: 16px; box-shadow: var(--shadow-md); animation: lease-in .16s ease-out; }
+.lease-dialog.narrow { max-width: 640px; }
+.lease-dialog .lease-card { background: var(--l-surface-2); box-shadow: none; }
+@keyframes lease-in { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) { .lease-dialog { animation: none; } .lease-kpi:hover, .lease-segment:hover { transform: none; } }
+.lease-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: end; }
+.lease-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; font-size: 12px; font-weight: 600; color: var(--l-muted); }
+.lease-field.wide { grid-column: 1/-1; }
+.lease-dialog input:not([type=checkbox]):not([type=range]), .lease-dialog textarea { width: 100%; min-width: 0; min-height: 42px; border: 1px solid var(--l-border); background: var(--gh-input-bg); color: var(--l-ink); border-radius: 10px; padding: 9px 12px; font-size: 14px; font-weight: 400; transition: border-color .15s, box-shadow .15s; }
+.lease-dialog input:not([type=checkbox]):not([type=range]):focus, .lease-dialog textarea:focus { outline: none; border-color: var(--l-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--green) 22%, transparent); }
+.lease-dialog input[type=range] { width: 100%; min-height: 42px; accent-color: var(--green); }
+.lease-dialog input[type=checkbox], .lease-workspace input[type=checkbox] { width: 16px; height: 16px; flex-shrink: 0; accent-color: var(--green); }
+.lease-dialog textarea { min-height: 80px; }
+.lease-check { display: flex; align-items: flex-start; gap: 9px; font-size: 12px; line-height: 1.5; min-height: 40px; padding: 10px 12px; border-radius: 10px; background: var(--l-surface-2); }
+.lease-check input { margin-top: 2px; }
+.lease-notice-layout { display: grid; grid-template-columns: minmax(220px, .8fr) minmax(0, 1.3fr); gap: 18px; align-items: start; }
+.lease-notice-layout.form-first { grid-template-columns: minmax(0, 1.6fr) minmax(240px, 1fr); }
+.lease-notice-layout.form-first > .lease-card { position: sticky; top: 0; }
+.lease-notice-line { display: flex; gap: 9px; border-top: 1px solid var(--l-line); padding: 10px 0; font-size: 12px; align-items: start; }
+.lease-notice-line input { margin-top: 3px; }
+.lease-notice-line label { min-width: 0; overflow-wrap: anywhere; }
+.lease-notice-line strong { display: block; }
+
+.lease-paper { --l-ink: #1d1d1b; --l-muted: #5f5f5a; --l-faint: #6b6b66; --l-line: #e6e5e0; --l-surface-2: #fafaf8; --l-accent-txt: #1d1d1b; background: #fff; color: #1d1d1b; border: 1px solid #e6e5e0; border-radius: 8px; padding: 28px; font-size: 12px; line-height: 1.6; min-width: 0; overflow-wrap: anywhere; box-shadow: var(--shadow); }
+.lease-paper h3 { font-size: 20px; letter-spacing: .02em; color: #1d1d1b; }
+.lease-paper p { margin: 8px 0; }
+.lease-paper hr { border-color: #e6e5e0; margin: 12px 0; }
+.lease-document-totals { margin-left: auto; max-width: 360px; display: flex; flex-direction: column; gap: 6px; padding-top: 16px; }
+.lease-document-totals div { display: flex; justify-content: space-between; gap: 14px; }
+.lease-document-totals div:last-child { border-top: 2px solid #1d1d1b; padding-top: 6px; font-size: 13px; }
+.lease-workspace :focus-visible, .lease-dialog :focus-visible { outline: 2px solid var(--l-accent); outline-offset: 2px; }
+
+@media (max-width: 1279px) { .lease-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } .lease-kpi strong { font-size: 20px; } }
+@media (max-width: 1200px) { .lease-overview { grid-template-columns: 1fr; } .lease-stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 768px) {
+  .lease-account-layout, .lease-notice-layout, .lease-notice-layout.form-first { grid-template-columns: 1fr; }
+  .lease-notice-layout.form-first > .lease-card { position: static; }
+  .lease-account-list { flex-direction: row; overflow-x: auto; padding-bottom: 5px; }
+  .lease-account-list button { min-width: 180px; }
+  .lease-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lease-kpi strong { font-size: 17px; }
+  .lease-grid { grid-template-columns: 1fr; }
+  .lease-dialog { padding: 16px; border-radius: var(--rl); }
+  .lease-paper { padding: 18px; }
+  .lease-segment { padding: 6px 4px; }
+  .lease-tabs button, .lease-button, .lease-button.small { min-height: 44px; }
+  .lease-dialog input:not([type=checkbox]):not([type=range]), .lease-dialog textarea { font-size: 16px; min-height: 44px; }
+  .lease-timeline-row { grid-template-columns: 100px minmax(0, 1fr); font-size: 11px; }
+}
+@media (max-width: 479px) {
+  .lease-form-grid, .lease-stat-grid { grid-template-columns: 1fr; }
+  .lease-kpi { padding: 10px; }
+  .lease-kpi strong { font-size: 15px; }
+  .lease-card { padding: 14px; }
+  .lease-floor-label { width: 38px; font-size: 10px; }
+  .lease-zone-head { padding-left: 46px; }
+  .lease-paper { padding: 12px; }
+}
+@media print {
+  body:has(.lease-paper) #root, body:has(.lease-paper) .app-overlay > * { display: none !important; }
+  .app-overlay:has(.lease-paper) { position: static !important; display: block !important; overflow: visible !important; padding: 0 !important; background: #fff !important; }
+  .app-overlay > .lease-dialog:has(.lease-paper) { display: block !important; border: 0; padding: 0; max-width: none; background: #fff; box-shadow: none; animation: none; }
+  .lease-dialog:has(.lease-paper) > :not(.lease-notice-layout):not(.lease-paper) { display: none !important; }
+  .lease-notice-layout { display: block; }
+  .lease-notice-layout > .lease-detail { display: none; }
+  .lease-paper { box-shadow: none; border: 0; padding: 0; }
+  .lease-paper .lease-table-wrap { overflow: visible; border: 0; }
+  .lease-paper .lease-table th, .lease-paper .lease-table td { white-space: normal; padding: 6px; }
+}

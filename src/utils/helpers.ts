@@ -70,8 +70,8 @@ export const PRIORITY_LABELS: Record<Priority, string> = {
 
 export const PRIORITY_COLORS: Record<Priority, string> = {
   critical: 'bg-red-600 text-white',
-  high: 'bg-orange-500 text-white',
-  medium: 'bg-amber-400 text-amber-900',
+  high: 'bg-orange-100 text-orange-800',
+  medium: 'bg-amber-100 text-amber-800',
   low: 'bg-slate-200 text-slate-600',
 };
 

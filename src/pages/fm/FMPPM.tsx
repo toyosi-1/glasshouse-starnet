@@ -172,7 +172,7 @@ export default function FMPPM() {
         <div className="flex items-end justify-between gap-4 flex-wrap">
           <div>
             <p className="text-white/50 text-xs font-bold uppercase tracking-widest mb-1">Planned preventive maintenance</p>
-            <h1 className="text-2xl font-black text-white tracking-tight" style={{ fontFamily: "'Sora', sans-serif" }}>PPM registry</h1>
+            <h1 className="text-2xl font-black text-white tracking-tight">PPM registry</h1>
             <p className="text-white/60 text-sm mt-1">Sorted by next due date. Raise a work order to push a task into the approval chain.</p>
           </div>
           <div className="text-right font-mono text-[11px] uppercase text-white/50">
@@ -297,7 +297,7 @@ export default function FMPPM() {
                     </a>
                   )}
                 </div>
-                <div className="flex flex-col gap-1.5 items-stretch">
+                <div className="flex flex-wrap gap-1.5 content-start justify-end sm:max-w-[340px]">
                   <button className="btn-primary text-xs" onClick={() => raiseWorkOrder(s)}>Raise work order</button>
                   {s.status !== 'completed' && <button className="btn-secondary text-xs" onClick={() => { setCompleting(isCompleting ? null : s.id); setEditing(null); setDeferring(null); }}>Mark done</button>}
                   {!s.jobCompletionUrl && (s.lastCompletedDate || (s.serviceHistory ?? []).length > 0) && (
