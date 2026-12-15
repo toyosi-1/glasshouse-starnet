@@ -974,3 +974,23 @@ html:not(.dark) :where(.app-main, .app-overlay) :is(.text-red-500, .text-red-600
   :where(.app-main, .app-overlay) :is(.bar-track, [class*="rounded-full"][class*="overflow-hidden"]) > [style*="width"] { animation: none !important; }
   :is(.btn-primary, .btn-secondary, .btn-ghost, .chip, .card-hover, .kpi, .btn-icon, .topbar-icon):is(:hover, :active), :is(button, a).card:is(:hover, :active) { transform: none !important; }
 }
+
+/* Loading screens: swap the dark-wordmark lockup for a light variant. */
+.loading-logo-dark { display: none; }
+.dark .loading-logo-light { display: none; }
+.dark .loading-logo-dark { display: flex; }
+
+/* The login card stays light under .dark — keep its interior on the light palette. */
+.dark .gh-card :is(.text-slate-900, .text-slate-800, .text-gray-900, .text-black) { color: #16382B; }
+.dark .gh-card :is(.text-slate-700, .text-slate-600, .text-gray-700, .text-gray-600) { color: #35584A; }
+.dark .gh-card :is(.text-slate-500, .text-gray-500) { color: #5B7A6D; }
+.dark .gh-card :is(.text-slate-400, .text-gray-400) { color: #7C9889; }
+.dark .gh-card :is(.text-emerald-800, .text-emerald-700, .text-brand-700, .text-brand-800, .text-green-700, .text-green-800) { color: #0B7A55; }
+.dark .gh-card :is(.text-emerald-600, .text-brand-600, .text-green-600) { color: #0E9F6E; }
+.dark .gh-card :is(.bg-emerald-50, .bg-green-50, .bg-brand-50) { background-color: #ECFDF5; }
+.dark .gh-card :is(.bg-emerald-100, .bg-green-100, .bg-brand-100) { background-color: #D9F2E7; }
+.dark .gh-card :is(.border-emerald-100, .border-emerald-200, .border-green-100, .border-green-200, .border-brand-100, .border-brand-200) { border-color: #BEE5D2; }
+.dark .gh-card :is(.bg-white) { background-color: #fff; }
+.dark .gh-card :is(.bg-slate-50, .bg-slate-100, .bg-gray-50, .bg-gray-100) { background-color: #F1F7F4; }
+.dark .gh-card :is(.text-red-600, .text-red-700, .text-red-800) { color: #B91C1C; }
+.dark .gh-card :is(.bg-red-50, .bg-red-100) { background-color: #FEF1F0; }

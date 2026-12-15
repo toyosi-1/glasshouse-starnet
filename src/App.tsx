@@ -103,13 +103,19 @@ const ROLE_ROUTES: Record<UserRole, string> = {
 
 function LoadingScreen() {
   return (
-    <div className="min-h-screen grid place-items-center bg-slate-50">
+    <div className="min-h-screen grid place-items-center" style={{ background: 'var(--gh-bg)' }}>
       <div className="flex flex-col items-center gap-5">
-        <img src="/glasshouse-logo.png" alt="Glasshouse Works Management" className="h-16 w-auto animate-pulse" />
-        <div className="h-1 w-40 rounded-full bg-slate-200 overflow-hidden">
+        <img src="/glasshouse-logo.png" alt="Glasshouse Works Management" className="h-16 w-auto animate-pulse loading-logo-light" />
+        <span className="loading-logo-dark items-center gap-3 animate-pulse">
+          <img src="/glasshouse-mark.svg" alt="" className="h-14 w-14" />
+          <span className="text-[30px] font-bold tracking-tight leading-none" style={{ color: '#EAF7F0' }}>Glasshouse
+            <small className="block mt-1.5 text-[9px] font-bold" style={{ color: 'var(--acc)', letterSpacing: '.3em' }}>WORKS MANAGEMENT</small>
+          </span>
+        </span>
+        <div className="h-1 w-40 rounded-full overflow-hidden" style={{ background: 'color-mix(in srgb, var(--green) 16%, transparent)' }}>
           <div className="h-full w-1/2 rounded-full bg-brand-500 animate-[loading-bar_1.2s_ease-in-out_infinite]" />
         </div>
-        <p className="text-xs font-semibold uppercase tracking-widest text-slate-400">Loading your workspace</p>
+        <p className="text-xs font-semibold uppercase tracking-widest" style={{ color: 'var(--gh-muted)' }}>Loading your workspace</p>
       </div>
     </div>
   );
@@ -118,7 +124,7 @@ function LoadingScreen() {
 function PortalDisabled() {
   const { logout } = useAuth();
   return (
-    <div className="min-h-screen grid place-items-center bg-slate-50 px-6">
+    <div className="min-h-screen grid place-items-center px-6" style={{ background: 'var(--gh-bg)' }}>
       <div className="card max-w-md p-8 text-center space-y-4">
         <img src="/glasshouse-logo.png" alt="Glasshouse Works Management" className="h-14 w-auto mx-auto" />
         <h1 className="text-lg font-semibold text-slate-800">Portal not enabled</h1>
@@ -157,7 +163,7 @@ function HomeRoute() {
 export default function App() {
   return (
     <BrowserRouter>
-      <Suspense fallback={<div className="min-h-screen grid place-items-center text-sm text-slate-500">Loading…</div>}>
+      <Suspense fallback={<LoadingScreen />}>
       <Routes>
         <Route path="/login" element={<LoginOrRedirect />} />
         <Route path="/set-password" element={<SetPassword />} />

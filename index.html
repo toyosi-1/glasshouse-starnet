@@ -10,9 +10,38 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Glasshouse" />
     <title>Glasshouse — Works Management</title>
+    <style>
+      #boot-splash { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; background: #EDF4F0; font-family: 'DM Sans', ui-sans-serif, system-ui, sans-serif; }
+      .dark #boot-splash { background: #081510; }
+      #boot-splash img { height: 60px; width: auto; animation: bootPulse 1.8s ease-in-out infinite; }
+      #boot-lockup-dark { display: none; align-items: center; gap: 12px; animation: bootPulse 1.8s ease-in-out infinite; }
+      #boot-lockup-dark img { height: 58px; width: 58px; animation: none; }
+      #boot-lockup-dark span { color: #EAF7F0; font-size: 30px; font-weight: 700; letter-spacing: -.02em; line-height: 1; }
+      #boot-lockup-dark small { display: block; margin-top: 5px; color: #34D399; font-size: 9.5px; font-weight: 700; letter-spacing: .3em; }
+      .dark #boot-lockup-light { display: none; }
+      .dark #boot-lockup-dark { display: flex; }
+      .dark #boot-splash p { display: none; }
+      #boot-bar { width: 148px; height: 4px; border-radius: 2px; background: rgba(14,159,110,.16); overflow: hidden; }
+      #boot-bar i { display: block; height: 100%; width: 45%; border-radius: 2px; background: #0E9F6E; animation: bootSlide 1.15s ease-in-out infinite; }
+      #boot-splash p { margin: 0; font-size: 10.5px; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; color: #5B7A6D; }
+      .dark #boot-splash p { color: #7FA496; }
+      @keyframes bootSlide { 0% { transform: translateX(-130%); } 100% { transform: translateX(340%); } }
+      @keyframes bootPulse { 0%, 100% { opacity: .8; } 50% { opacity: 1; } }
+      @media (prefers-reduced-motion: reduce) { #boot-splash img, #boot-bar i { animation: none; } }
+    </style>
+    <script>
+      try { if (localStorage.getItem('glasshouse-theme') === 'dark') document.documentElement.classList.add('dark'); } catch (e) { /* private mode */ }
+    </script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div id="boot-splash" aria-hidden="true">
+        <img id="boot-lockup-light" src="/glasshouse-logo.png" alt="" />
+        <div id="boot-lockup-dark"><img src="/glasshouse-mark.svg" alt="" /><span>Glasshouse<small>WORKS MANAGEMENT</small></span></div>
+        <div id="boot-bar"><i></i></div>
+        <p>Works Management</p>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
