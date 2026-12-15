@@ -888,3 +888,89 @@ html:not(.dark) :where(.app-main, .app-overlay) :is(.text-red-500, .text-red-600
 @media (min-width: 1600px) {
   .app-main > * { max-width: 1560px; margin-inline: auto; }
 }
+
+/* ═══ Motion system ═══════════════════════════════════════════════
+   One shared set of durations/easings; every portal inherits it. */
+:root { --ease-out: cubic-bezier(.22, .9, .3, 1); --ease-spring: cubic-bezier(.21, 1.02, .55, 1); --dur-1: .12s; --dur-2: .2s; --dur-3: .36s; }
+
+/* Page sections rise in one after another whenever a page mounts. */
+:where(.page-enter) > * > * { animation: ghSectionIn var(--dur-3) var(--ease-out) backwards; }
+:where(.page-enter) > * > :nth-child(2) { animation-delay: .04s; }
+:where(.page-enter) > * > :nth-child(3) { animation-delay: .08s; }
+:where(.page-enter) > * > :nth-child(4) { animation-delay: .12s; }
+:where(.page-enter) > * > :nth-child(5) { animation-delay: .16s; }
+:where(.page-enter) > * > :nth-child(6) { animation-delay: .2s; }
+:where(.page-enter) > * > :nth-child(n+7) { animation-delay: .24s; }
+@keyframes ghSectionIn { from { opacity: 0; transform: translateY(8px); } }
+
+/* KPI tiles and table rows follow in a short cascade. */
+:where(.kpi-grid) > * { animation: ghSectionIn var(--dur-3) var(--ease-out) backwards; }
+:where(.kpi-grid) > :nth-child(2) { animation-delay: .03s; }
+:where(.kpi-grid) > :nth-child(3) { animation-delay: .06s; }
+:where(.kpi-grid) > :nth-child(4) { animation-delay: .09s; }
+:where(.kpi-grid) > :nth-child(5) { animation-delay: .12s; }
+:where(.kpi-grid) > :nth-child(n+6) { animation-delay: .15s; }
+:where(.app-main) :where(tbody) > :where(tr) { animation: ghRowIn .28s ease backwards; }
+:where(.app-main) :where(tbody) > :where(tr):nth-child(2) { animation-delay: .02s; }
+:where(.app-main) :where(tbody) > :where(tr):nth-child(3) { animation-delay: .04s; }
+:where(.app-main) :where(tbody) > :where(tr):nth-child(4) { animation-delay: .06s; }
+:where(.app-main) :where(tbody) > :where(tr):nth-child(5) { animation-delay: .08s; }
+:where(.app-main) :where(tbody) > :where(tr):nth-child(n+6) { animation-delay: .1s; }
+@keyframes ghRowIn { from { opacity: 0; } }
+
+/* Progress and budget bars fill from the left. */
+:where(.app-main, .app-overlay) :is(.bar-track, [class*="rounded-full"][class*="overflow-hidden"]) > [style*="width"] { transform-origin: left center; animation: ghBarGrow .7s var(--ease-out) .12s backwards; }
+@keyframes ghBarGrow { from { transform: scaleX(0); } }
+
+/* Buttons: tactile press, smooth state changes. */
+:is(.btn-primary, .btn-secondary, .btn-ghost, .btn-green, .btn-bypass, .btn-danger, .btn-success, .btn-acc, .btn-icon, .btn-white-glass, .chip, .topbar-icon) { transition: color var(--dur-2) ease, background-color var(--dur-2) ease, border-color var(--dur-2) ease, box-shadow var(--dur-2) ease, transform var(--dur-1) ease; }
+:is(.btn-primary, .btn-secondary, .btn-ghost, .btn-green, .btn-bypass, .btn-danger, .btn-success, .btn-acc, .btn-white-glass, .chip):not(:disabled):active { transform: scale(.97); }
+:is(.btn-icon, .topbar-icon):not(:disabled):active { transform: scale(.9); }
+:is(.btn-primary, .btn-acc):not(:disabled):hover { box-shadow: 0 2px 5px rgba(9,80,55,.24), 0 14px 26px -10px rgba(16,185,129,.6), inset 0 1px 0 rgba(255,255,255,.24); }
+:is(.btn-primary, .btn-secondary, .btn-ghost, .btn-acc, .btn-danger, .btn-success) > svg { transition: transform var(--dur-2) var(--ease-out); }
+:is(.btn-primary, .btn-secondary, .btn-ghost, .btn-acc, .btn-danger, .btn-success):not(:disabled):hover > svg:first-child { transform: scale(1.1); }
+
+/* Clickable surfaces lift; static cards stay still. */
+:is(button, a).card, .card-hover, .stat-card { transition: transform var(--dur-2) var(--ease-out), box-shadow var(--dur-2) ease, border-color var(--dur-2) ease; }
+:is(button, a).card:hover, .card-hover:hover { transform: translateY(-2px); box-shadow: inset 0 1px 0 rgba(255,255,255,.55), var(--shadow-md); border-color: color-mix(in srgb, var(--green) 38%, var(--gh-border)); }
+.dark :is(button, a).card:hover, .dark .card-hover:hover { box-shadow: inset 0 1px 0 rgba(255,255,255,.06), var(--shadow-md); }
+:is(button, a).card:active, .card-hover:active { transform: translateY(0) scale(.995); }
+.kpi-ico { transition: transform var(--dur-2) var(--ease-spring); }
+.kpi:hover .kpi-ico { transform: scale(1.08) rotate(-3deg); }
+.kpi-val { animation: ghSectionIn .45s var(--ease-out) .1s backwards; }
+
+/* Rows, list items and form fields ease between states. */
+.table-row td, .request-row, .list-item { transition: background-color var(--dur-2) ease; }
+.request-row > svg:last-child, .list-item > svg:last-child { transition: transform var(--dur-2) var(--ease-out); }
+.request-row:hover > svg:last-child, .list-item:hover > svg:last-child { transform: translateX(3px); }
+.input, .inp, .select, .sel, .global-search { transition: border-color var(--dur-2) ease, box-shadow var(--dur-2) ease, background-color var(--dur-2) ease; }
+.tog { transition: background .22s ease; }
+.tog-knob { transition: left .22s var(--ease-spring); }
+.badge { transition: background-color var(--dur-2) ease, color var(--dur-2) ease; }
+
+/* Navigation: icon nudge, indicator grows in, drawer backdrop fades. */
+.sidebar-link > svg { transition: transform var(--dur-2) var(--ease-out); }
+.sidebar-link:hover > svg { transform: translateX(2px); }
+.sidebar-link.active::before { animation: ghIndicator .28s var(--ease-spring); transform-origin: center; }
+@keyframes ghIndicator { from { transform: scaleY(0); opacity: 0; } }
+.sidebar-backdrop { animation: ghOverlayIn var(--dur-2) ease; backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); }
+.app-sidebar { transition: transform .28s var(--ease-out); }
+.topbar-icon:hover > svg { transform: rotate(-10deg); }
+.topbar-icon > svg { transition: transform var(--dur-2) var(--ease-out); }
+
+/* Disclosure content and inline alerts appear rather than pop. */
+:where(.app-main, .app-overlay) details[open] > :not(summary) { animation: ghMenuIn var(--dur-2) ease; }
+:where(.app-main, .app-overlay) summary { transition: color var(--dur-2) ease; cursor: pointer; }
+:where(.warn-banner, .err-banner, .info-banner, [role="alert"], [role="status"]) { animation: ghMenuIn var(--dur-2) ease; }
+
+/* Loading placeholders respect the theme. */
+.dark .skeleton { background: linear-gradient(90deg, var(--gh-surface-2) 25%, var(--gh-surface-3) 50%, var(--gh-surface-2) 75%); background-size: 200% 100%; }
+
+/* Light/dark switch cross-fades instead of snapping. */
+.theme-fade, .theme-fade *, .theme-fade *::before, .theme-fade *::after { transition: background-color .3s ease, border-color .3s ease, color .3s ease, fill .3s ease, stroke .3s ease, box-shadow .3s ease !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  :where(.page-enter) > * > *, :where(.kpi-grid) > *, :where(.app-main) :where(tbody) > :where(tr), .kpi-val, .sidebar-link.active::before,
+  :where(.app-main, .app-overlay) :is(.bar-track, [class*="rounded-full"][class*="overflow-hidden"]) > [style*="width"] { animation: none !important; }
+  :is(.btn-primary, .btn-secondary, .btn-ghost, .chip, .card-hover, .kpi, .btn-icon, .topbar-icon):is(:hover, :active), :is(button, a).card:is(:hover, :active) { transform: none !important; }
+}

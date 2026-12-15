@@ -35,9 +35,17 @@ export default function Layout() {
   const mainRef = useRef<HTMLElement>(null);
   useEffect(() => { mainRef.current?.scrollTo({ top: 0 }); }, [pathname]);
 
+  const themeReady = useRef(false);
   useEffect(() => {
-    document.documentElement.classList.toggle('dark', darkMode);
+    const root = document.documentElement;
+    const fade = themeReady.current;
+    themeReady.current = true;
+    if (fade) root.classList.add('theme-fade');
+    root.classList.toggle('dark', darkMode);
     localStorage.setItem('glasshouse-theme', darkMode ? 'dark' : 'light');
+    if (!fade) return;
+    const timer = window.setTimeout(() => root.classList.remove('theme-fade'), 340);
+    return () => { window.clearTimeout(timer); root.classList.remove('theme-fade'); };
   }, [darkMode]);
 
   return (
