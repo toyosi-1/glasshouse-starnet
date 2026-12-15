@@ -165,6 +165,11 @@ export async function recordFacilityPayment(requestId: string, categoryId: strin
   if (error) throw new Error(error.message);
 }
 export async function attachFacilityReceipt(paymentId: string, receiptUrl: string) {
+  if (DEMO) {
+    const payment = demoData().payments.find(p => p.id === paymentId);
+    if (payment) payment.receipt_url = receiptUrl;
+    return;
+  }
   const { error } = await supabase.rpc('attach_facility_payment_receipt', { p_payment_id: paymentId, p_receipt_url: receiptUrl });
   if (error) throw new Error(error.message);
 }

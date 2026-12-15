@@ -398,9 +398,10 @@ export default function RequestDetail() {
           })()}
 
           {/* Vendor Info */}
-          {(vendor || req.oneTimeVendor?.name) && (
+          {(vendor || req.oneTimeVendor?.name || req.invoiceUrl) && (
             <div className="card p-5">
-              <h2 className="section-title mb-4">Vendor details</h2>
+              <h2 className="section-title mb-4">{(vendor || req.oneTimeVendor?.name) ? 'Vendor details' : 'Invoice / quote'}</h2>
+              {(vendor || req.oneTimeVendor?.name) && (
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <p className="text-xs text-slate-500 uppercase tracking-wide font-semibold mb-1">Vendor Name</p>
@@ -420,6 +421,7 @@ export default function RequestDetail() {
                   <p className="text-sm text-slate-700">{vendor ? `${vendor.accountNumber} — ${vendor.accountName}` : `${req.oneTimeVendor?.accountNumber ?? '—'} — ${req.oneTimeVendor?.accountName ?? '—'}`}</p>
                 </div>
               </div>
+              )}
               {req.oneTimeVendor?.notes && <p className="mt-3 text-xs text-slate-500">Exemption / payment note: {req.oneTimeVendor.notes}</p>}
               {req.invoiceUrl && (
                 <div className="mt-3">
@@ -473,9 +475,10 @@ export default function RequestDetail() {
           )}
 
           {/* Payment Summary */}
-          {req.taxType && (
+          {(req.taxType || req.paymentReceiptUrl) && (
             <div className="card p-5">
               <h2 className="section-title mb-4">Payment summary</h2>
+              {req.taxType && (
               <div className="space-y-3">
                 <div className="flex justify-between py-2 border-b border-slate-100">
                   <span className="text-sm text-slate-500">Gross Amount</span>
@@ -490,6 +493,7 @@ export default function RequestDetail() {
                   <span className="text-lg font-bold text-emerald-600">{formatCurrency(req.netPayment ?? 0)}</span>
                 </div>
               </div>
+              )}
               {req.paymentReceiptUrl && (
                 <div className="mt-3">
                   <p className="text-xs text-slate-500 uppercase tracking-wide font-semibold mb-2">Payment receipt</p>
@@ -498,9 +502,9 @@ export default function RequestDetail() {
                       <img src={req.paymentReceiptUrl} alt="Payment receipt" className="w-40 h-40 object-cover" loading="lazy" />
                     </button>
                   ) : null}
-                  <a href={req.paymentReceiptUrl} target="_blank" rel="noreferrer" download className="mt-2 p-3 bg-emerald-50 border border-emerald-200 rounded-lg flex items-center gap-2 text-sm text-emerald-700 hover:bg-emerald-100">
+                  <a href={req.paymentReceiptUrl} target="_blank" rel="noreferrer" className="mt-2 p-3 bg-emerald-50 border border-emerald-200 rounded-lg flex items-center gap-2 text-sm text-emerald-700 hover:bg-emerald-100">
                     <CheckCircle size={14} />
-                    <span className="font-semibold">Download payment receipt</span>
+                    <span className="font-semibold">View payment receipt</span>
                   </a>
                 </div>
               )}

@@ -55,8 +55,12 @@ export default function PaymentQueue() {
     try {
       const url = await uploadReceipt(request.id, file);
       const payment = payments.find(p => p.request_id === request.id);
-      if (payment) await attachFacilityReceipt(payment.id, url);
-      else await updateRequest(request.id, { paymentReceiptUrl: url });
+      if (payment) {
+        await attachFacilityReceipt(payment.id, url);
+        useStore.setState(state => ({ requests: state.requests.map(r => r.id === request.id ? { ...r, paymentReceiptUrl: url } : r) }));
+      } else {
+        await updateRequest(request.id, { paymentReceiptUrl: url });
+      }
       await refresh(); setSuccess('Receipt attached. No additional budget debit was made.');
     } catch (e) { setSaveError(e instanceof Error ? e.message : 'Receipt could not be attached'); }
     finally { setSaving(''); }
