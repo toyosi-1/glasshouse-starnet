@@ -16,7 +16,7 @@ export const STATUS_COLOR: Record<ItemStatus, string> = {
 
 export interface ReportItem {
   id: string; section: string; name: string; status: ItemStatus;
-  notes: string; action: string; ref: string; photos: string[];
+  notes: string; action: string; ref: string; photos: string[]; photosAfter?: string[];
 }
 export interface DieselDay { d: number; level: number | ''; qty: number | ''; rate: number | ''; }
 export interface GridDay { d: number; read: number | ''; bought: number | ''; }
@@ -126,8 +126,8 @@ export function seed(building: string, fmName: string, period = currentPeriod())
   const [y, m] = period.split('-').map(Number);
   const tpl = siteSeed(building);
   const items = tpl?.items?.length
-    ? tpl.items.map(i => ({ id: uid(), section: i.section, name: i.name, status: (i.status as ReportState['items'][number]['status']) ?? 'good', notes: '', action: i.action ?? '', ref: i.ref ?? '', photos: [] }))
-    : SECTION_ITEMS.map(([section, name]) => ({ id: uid(), section, name, status: 'good' as const, notes: '', action: '', ref: '', photos: [] }));
+    ? tpl.items.map(i => ({ id: uid(), section: i.section, name: i.name, status: (i.status as ReportState['items'][number]['status']) ?? 'good', notes: '', action: i.action ?? '', ref: i.ref ?? '', photos: [], photosAfter: [] }))
+    : SECTION_ITEMS.map(([section, name]) => ({ id: uid(), section, name, status: 'good' as const, notes: '', action: '', ref: '', photos: [], photosAfter: [] }));
   const certs = tpl?.certs?.length
     ? tpl.certs.map(c => ({ id: uid(), name: c.name, no: c.no ?? 'N/A', issue: c.issue ?? '', exp: c.exp ?? '', note: c.note ?? '', freq: c.freq ?? 'Annually' }))
     : CERT_NAMES.map(name => ({ id: uid(), name, no: 'N/A', issue: '', exp: '', note: '', freq: 'Annually' }));
@@ -198,7 +198,7 @@ export function rollForward(S: ReportState): ReportState {
       pcReq: '', coLines: [], pcLines: [],
     },
     invoices: S.invoices.filter(r => String(r.status).toUpperCase() === 'PENDING'),
-    items: S.items.map(it => ({ ...it, notes: '', photos: [] })),
+    items: S.items.map(it => ({ ...it, notes: '', photos: [], photosAfter: [] })),
     meta: { ...S.meta, issue: `${MONTHS[m % 12].toUpperCase()} ${m === 12 ? y + 1 : y}` },
   };
   return next;
@@ -262,15 +262,15 @@ const tick = (s: ItemStatus) =>
 
 export function reportHtml(S: ReportState, photos: Record<string, string>): string {
   const c = calc(S), M = S.meta, per = monthName(S.period), [Y, MO] = S.period.split('-').map(Number);
-  const pics = (it: ReportItem) => (it.photos || []).map(p => (photos[p] ? `<img src="${photos[p]}" alt="">` : '')).join('');
+  const pics = (ids: string[] | undefined) => (ids || []).map(p => (photos[p] ? `<img src="${photos[p]}" alt="">` : '')).join('');
   let rows = '', curSec = '';
   S.items.forEach(it => {
-    if (it.section !== curSec) { curSec = it.section; rows += `<tr class="band"><td colspan="9">${esc(curSec)}</td></tr>`; }
-    rows += `<tr><td style="width:16%">${esc(it.name)}</td>${tick(it.status)}
-      <td style="width:23%">${br(it.action)}</td><td style="width:14%">${pics(it)}</td><td style="width:21%">${br(it.ref)}</td></tr>`;
+    if (it.section !== curSec) { curSec = it.section; rows += `<tr class="band"><td colspan="10">${esc(curSec)}</td></tr>`; }
+    rows += `<tr><td style="width:15%">${esc(it.name)}</td>${tick(it.status)}
+      <td style="width:21%">${br(it.action)}</td><td style="width:9%">${pics(it.photos)}</td><td style="width:9%">${pics(it.photosAfter)}</td><td style="width:20%">${br(it.ref)}</td></tr>`;
   });
-  rows += `<tr class="band"><td colspan="9">REPAIRS AND MAINTENANCE</td></tr>` +
-    S.recurring.filter(r => r.trim()).map(r => `<tr><td>${esc(r)}</td><td class="tick"></td><td class="tick"></td><td class="tick"></td><td class="tick"></td><td class="tick"></td><td></td><td></td><td></td></tr>`).join('');
+  rows += `<tr class="band"><td colspan="10">REPAIRS AND MAINTENANCE</td></tr>` +
+    S.recurring.filter(r => r.trim()).map(r => `<tr><td>${esc(r)}</td><td class="tick"></td><td class="tick"></td><td class="tick"></td><td class="tick"></td><td class="tick"></td><td></td><td></td><td></td><td></td></tr>`).join('');
 
   const kv = (rowsArr: [string, string][], title: string) =>
     `<table class="fmr-kv"><tr class="hd"><td colspan="2">${title}</td></tr>` + rowsArr.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('') + `</table>`;
@@ -312,7 +312,7 @@ export function reportHtml(S: ReportState, photos: Record<string, string>): stri
         <td class="c-good"><div class="cw">GOOD</div></td><td class="c-acceptable"><div class="cw">ACCEPTABLE</div></td>
         <td class="c-correction"><div class="cw">CORRECTION REQUIRED</div></td><td class="c-critical"><div class="cw">CRITICAL ITEM</div></td>
         <td class="c-na"><div class="cw">NOT APPLICABLE</div></td>
-        <td>ACTION TAKEN YES / NO</td><td>PICTURES</td><td>MANAGEMENT REPORT REFERENCE</td></tr>
+        <td>ACTION TAKEN YES / NO</td><td>BEFORE</td><td>AFTER</td><td>MANAGEMENT REPORT REFERENCE</td></tr>
       ${rows}
     </table>
   </div>

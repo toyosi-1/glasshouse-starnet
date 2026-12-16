@@ -22,7 +22,7 @@ def B(t): return Paragraph(f'• {t}', S['bullet'])
 def P(t, s='body'): return Paragraph(t, S[s])
 
 # The client party named on the agreement this document references.
-CLIENT_ORG = 'Propel Properties and Facilities Services Limited'
+CLIENT_ORG = 'Glasshouse Works Management Limited'
 
 doc = SimpleDocTemplate(str(OUT), pagesize=A4, leftMargin=18*mm, rightMargin=18*mm, topMargin=16*mm, bottomMargin=16*mm,
                         title='GlassHouse — Delivered Beyond Contracted Scope', author='Starnet Communications')

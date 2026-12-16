@@ -90,7 +90,7 @@ begin
   subj := 'Payment notification - ' || d.no;
   msg := 'Dear ' || vendor.name || E',\n\n'
     || case when d.kind = 'payment' then 'This confirms a payment made to you' else 'This confirms a receipt recorded from you' end
-    || ' by Propel.' || E'\n\n'
+    || ' by Glasshouse.' || E'\n\n'
     || 'Payment reference: ' || d.no || E'\n'
     || 'Date: ' || d.date::text || E'\n'
     || 'Method: ' || coalesce(d.payload->>'method', 'bank_transfer') || E'\n'

@@ -112,6 +112,7 @@ export const FINANCE_ADVANCED_NAV: NavSection[] = [
       { label: 'Recurring expenses', path: '/finance/ledger/purchases/recexpenses', icon: <></> },
     ]},
     { label: 'Projects & time', path: '/finance/ledger/projects', icon: <Clock size={15} /> },
+    { label: 'Fixed assets', path: '/finance/ledger/assets', icon: <Building2 size={15} /> },
     { label: 'Banking', path: '/finance/ledger/banking', icon: <Landmark size={15} /> },
     { label: 'Accountant', path: '/finance/ledger/journals', icon: <BookMarked size={15} />, children: [
       { label: 'Manual journals', path: '/finance/ledger/journals', icon: <></> },
@@ -129,6 +130,7 @@ export const FINANCE_ADVANCED_NAV: NavSection[] = [
       { label: 'Cash flow', path: '/finance/ledger/reports/cf', icon: <></> },
       { label: 'Ratios & equity', path: '/finance/ledger/reports/ratios', icon: <></> },
       { label: 'VAT & WHT summary', path: '/finance/ledger/reports/tax', icon: <></> },
+      { label: 'Fixed asset schedule', path: '/finance/ledger/assets/schedule', icon: <></> },
     ]},
     { label: 'Activity log', path: '/finance/ledger/activity', icon: <Activity size={15} /> },
   ]},

@@ -568,12 +568,13 @@ export interface FinJournalEntry {
   publishOn?: string;
   attachments?: { name: string; path: string }[];
   no: string;
-  source: 'journal' | 'invoice' | 'receipt' | 'bill' | 'payment' | 'facility_bill' | 'expense' | 'bank' | 'fx' | 'credit_note' | 'vendor_credit';
+  source: 'journal' | 'invoice' | 'receipt' | 'bill' | 'payment' | 'facility_bill' | 'expense' | 'bank' | 'fx' | 'credit_note' | 'vendor_credit' | 'depreciation';
   sourceId?: string;
   date: string;
   ref?: string;
   notes?: string;
   status: 'draft' | 'pending_approval' | 'published' | 'void';
+  systemLocked?: boolean;
   submittedBy?: string;
   submittedAt?: string;
   approvedBy?: string;

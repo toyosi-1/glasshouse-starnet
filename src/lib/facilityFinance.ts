@@ -164,6 +164,21 @@ export async function recordFacilityPayment(requestId: string, categoryId: strin
   const { error } = await supabase.rpc('record_facility_payment', { p_request_id: requestId, p_category_id: categoryId, p_paid_on: paidOn, p_reference: reference, p_receipt_url: receiptUrl ?? null, p_amount: amount ?? null });
   if (error) throw new Error(error.message);
 }
+// Attaches a receipt to a request's payment record when one exists (which also
+// stamps the request + audit trail server-side), else writes the request column
+// directly for historical payments recorded before the register.
+export async function attachReceiptToRequest(requestId: string, receiptUrl: string) {
+  if (DEMO) {
+    const payment = demoData().payments.find(p => p.request_id === requestId);
+    if (payment) payment.receipt_url = receiptUrl;
+    return;
+  }
+  const { data: payment, error } = await supabase.from('facility_budget_payments').select('id').eq('request_id', requestId).maybeSingle();
+  if (error) throw new Error(error.message);
+  if (payment) return attachFacilityReceipt(payment.id, receiptUrl);
+  const { error: updateError } = await supabase.from('requests').update({ payment_receipt_url: receiptUrl }).eq('id', requestId);
+  if (updateError) throw new Error(updateError.message);
+}
 export async function attachFacilityReceipt(paymentId: string, receiptUrl: string) {
   if (DEMO) {
     const payment = demoData().payments.find(p => p.id === paymentId);

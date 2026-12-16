@@ -162,7 +162,7 @@ export default function FMReport() {
 
   const addItem = (section: string) =>
     mutate(d => {
-      const it: ReportItem = { id: uid(), section, name: '', status: 'good', notes: '', action: '', ref: '', photos: [] };
+      const it: ReportItem = { id: uid(), section, name: '', status: 'good', notes: '', action: '', ref: '', photos: [], photosAfter: [] };
       const last = d.items.map(x => x.section).lastIndexOf(section);
       if (last === -1) d.items.push(it); else d.items.splice(last + 1, 0, it);
       setOnlyFlagged(false);
@@ -179,11 +179,11 @@ export default function FMReport() {
   const removeItem = (id: string) =>
     mutate(d => {
       const it = d.items.find(x => x.id === id);
-      if (it) it.photos.forEach(p => { delete photos[p]; });
+      if (it) [...it.photos, ...(it.photosAfter ?? [])].forEach(p => { delete photos[p]; });
       d.items = d.items.filter(x => x.id !== id);
     }, { ...photos });
 
-  const addPhotos = async (it: ReportItem, files: FileList | null) => {
+  const addPhotos = async (it: ReportItem, files: FileList | null, key: 'photos' | 'photosAfter' = 'photos') => {
     if (!files?.length) return;
     const next = { ...photos };
     const ids: string[] = [];
@@ -192,13 +192,34 @@ export default function FMReport() {
       next[pid] = await shrink(f);
       ids.push(pid);
     }
-    mutate(d => { const item = d.items.find(x => x.id === it.id); if (item) item.photos = [...item.photos, ...ids]; }, next);
+    mutate(d => { const item = d.items.find(x => x.id === it.id); if (item) item[key] = [...(item[key] ?? []), ...ids]; }, next);
   };
 
-  const removePhoto = (it: ReportItem, pid: string) => {
+  const removePhoto = (it: ReportItem, pid: string, key: 'photos' | 'photosAfter' = 'photos') => {
     const next = { ...photos };
     delete next[pid];
-    mutate(d => { const item = d.items.find(x => x.id === it.id); if (item) item.photos = item.photos.filter(p => p !== pid); }, next);
+    mutate(d => { const item = d.items.find(x => x.id === it.id); if (item) item[key] = (item[key] ?? []).filter(p => p !== pid); }, next);
+  };
+
+  const photoZone = (it: ReportItem, key: 'photos' | 'photosAfter', label: string) => {
+    const ids = (key === 'photos' ? it.photos : it.photosAfter) ?? [];
+    return (
+      <div>
+        <label className="label">{label}</label>
+        <input type="file" accept="image/*" multiple className="text-xs text-slate-500" onChange={e => { void addPhotos(it, e.target.files, key); e.target.value = ''; }} />
+        {ids.length > 0 && (
+          <div className="flex gap-2 flex-wrap mt-2">
+            {ids.map(pid => photos[pid] && (
+              <div key={pid} className="relative w-20 h-14 rounded-md overflow-hidden border border-slate-200">
+                <img src={photos[pid]} alt="" className="w-full h-full object-cover" />
+                <button type="button" onClick={() => removePhoto(it, pid, key)}
+                  className="absolute top-0.5 right-0.5 w-4.5 h-4.5 rounded-full bg-black/60 text-white text-xs leading-none p-0.5"><X size={10} /></button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    );
   };
 
   /* ---------- generic tables ---------- */
@@ -383,7 +404,7 @@ export default function FMReport() {
                           <span className="block text-sm font-medium text-slate-800 truncate">{it.name || <em className="text-slate-400">Untitled item — open to name it</em>}</span>
                           <span className="block text-xs text-slate-400 truncate">{it.ref || it.action || 'No entry this month'}</span>
                         </span>
-                        {it.photos.length > 0 && <span className="text-xs px-2 py-0.5 rounded-full border border-slate-200 text-slate-400 whitespace-nowrap">{it.photos.length} photo{it.photos.length > 1 ? 's' : ''}</span>}
+                        {(it.photos.length + (it.photosAfter?.length ?? 0)) > 0 && <span className="text-xs px-2 py-0.5 rounded-full border border-slate-200 text-slate-400 whitespace-nowrap">{it.photos.length + (it.photosAfter?.length ?? 0)} photo{(it.photos.length + (it.photosAfter?.length ?? 0)) > 1 ? 's' : ''}</span>}
                         <span className="text-xs px-2 py-0.5 rounded-full border whitespace-nowrap" style={{ borderColor: STATUS_COLOR[it.status], color: STATUS_COLOR[it.status] }}>
                           {STATUSES.find(x => x[0] === it.status)?.[1]}
                         </span>
@@ -415,20 +436,9 @@ export default function FMReport() {
                             <div><label className="label">Management report reference</label>
                               <textarea className="input" rows={7} value={it.ref} onChange={e => updateItem(it.id, { ref: e.target.value })} /></div>
                           </div>
-                          <div>
-                            <label className="label">Pictures</label>
-                            <input type="file" accept="image/*" multiple className="text-xs text-slate-500" onChange={e => { void addPhotos(it, e.target.files); e.target.value = ''; }} />
-                            {it.photos.length > 0 && (
-                              <div className="flex gap-2 flex-wrap mt-2">
-                                {it.photos.map(pid => photos[pid] && (
-                                  <div key={pid} className="relative w-20 h-14 rounded-md overflow-hidden border border-slate-200">
-                                    <img src={photos[pid]} alt="" className="w-full h-full object-cover" />
-                                    <button type="button" onClick={() => removePhoto(it, pid)}
-                                      className="absolute top-0.5 right-0.5 w-4.5 h-4.5 rounded-full bg-black/60 text-white text-xs leading-none p-0.5"><X size={10} /></button>
-                                  </div>
-                                ))}
-                              </div>
-                            )}
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            {photoZone(it, 'photos', 'Before pictures')}
+                            {photoZone(it, 'photosAfter', 'After pictures')}
                           </div>
                           <div className="flex gap-2 justify-end">
                             <button type="button" className="btn-secondary text-xs py-1" onClick={() => moveItem(it.id, -1)}>Move up</button>

@@ -7,7 +7,7 @@ import { StatusBadge, PriorityBadge } from '../../components/shared/Badges';
 import AuditTimeline from '../../components/shared/AuditTimeline';
 import RequestComments from '../../components/shared/RequestComments';
 import BudgetWidget from '../../components/shared/BudgetWidget';
-import { useSiteBudgets } from '../../lib/facilityFinance';
+import { useSiteBudgets, attachReceiptToRequest } from '../../lib/facilityFinance';
 import Lightbox from '../../components/shared/Lightbox';
 import DocPreview from '../../components/shared/DocPreview';
 import { SearchableSelect } from '../../components/shared/SearchableSelect';
@@ -27,6 +27,7 @@ export default function RequestDetail() {
   const [fixFiles, setFixFiles] = useState<File[]>([]);
   const [resubmitting, setResubmitting] = useState(false);
   const [poBusy, setPoBusy] = useState(false);
+  const [receiptBusy, setReceiptBusy] = useState(false);
   const [poDoc, setPoDoc] = useState<string | null>(null);
   const [lightbox, setLightbox] = useState<{ src: string; alt?: string } | null>(null);
   useEffect(() => {
@@ -102,6 +103,22 @@ export default function RequestDetail() {
   };
 
   const handleMarkPaid = () => navigate('/finance/payments');
+
+  const handleReceiptFile = async (file: File | null) => {
+    if (!file || !req) return;
+    if (!['image/jpeg', 'image/png', 'image/webp', 'application/pdf'].includes(file.type) || file.size > 10 * 1024 * 1024) {
+      reportSaveError(new Error('Choose a JPG, PNG, WebP or PDF receipt under 10 MB.'));
+      return;
+    }
+    setReceiptBusy(true);
+    try {
+      const ext = file.type === 'application/pdf' ? 'pdf' : file.type.split('/')[1];
+      const url = await uploadFile(`receipts/${req.id}/${crypto.randomUUID()}.${ext}`, file);
+      await attachReceiptToRequest(req.id, url);
+      useStore.setState(state => ({ requests: state.requests.map(r => r.id === req.id ? { ...r, paymentReceiptUrl: url } : r) }));
+    } catch (e) { reportSaveError(e instanceof Error ? e : new Error('Receipt could not be attached')); }
+    finally { setReceiptBusy(false); }
+  };
 
   const handleEmergencyBypass = () => {
     updateRequestStatus(req.id, 'ADMIN_APPROVED', currentUser!.id, '⚡ EMERGENCY BYPASS ACTIVATED — Admin override. Routed directly to Payment Pending.');
@@ -475,7 +492,7 @@ export default function RequestDetail() {
           )}
 
           {/* Payment Summary */}
-          {(req.taxType || req.paymentReceiptUrl) && (
+          {(req.taxType || req.paymentReceiptUrl || ((role === 'finance' || role === 'admin') && (req.status === 'PAID' || req.status === 'CLOSED'))) && (
             <div className="card p-5">
               <h2 className="section-title mb-4">Payment summary</h2>
               {req.taxType && (
@@ -507,6 +524,13 @@ export default function RequestDetail() {
                     <span className="font-semibold">View payment receipt</span>
                   </a>
                 </div>
+              )}
+              {(role === 'finance' || role === 'admin') && (
+                <label className="btn-secondary text-xs cursor-pointer mt-3 inline-flex items-center gap-1.5">
+                  {receiptBusy ? 'Uploading…' : req.paymentReceiptUrl ? 'Replace receipt' : 'Attach receipt'}
+                  <input type="file" className="sr-only" accept="image/jpeg,image/png,image/webp,application/pdf" disabled={receiptBusy}
+                    onChange={e => { void handleReceiptFile(e.target.files?.[0] ?? null); e.target.value = ''; }} />
+                </label>
               )}
             </div>
           )}

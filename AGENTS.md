@@ -114,7 +114,7 @@ Notification UI checks: with the same dev server running, use `node scripts/noti
 - `fault_reports` is a lightweight operational fault log, deliberately separate from the financial maintenance-request pipeline: logging a fault creates no PO, budget allocation or invoice. `FLT-#####` numbers come from `fault_number_seq`.
 - Shared UI: `LogFaultDialog` (overlay form with photo upload to the existing `request-files` bucket) and the `FaultLog` page at `/fm/faults`, `/supervisor/faults`, `/technician/faults` and `/admin/faults`. The FM dashboard shows a fault KPI and a Recent faults card.
 - RLS: FM/technician rows are facility-scoped via `current_site_id()`; supervisor/admin have global oversight. A trigger notifies supervisors/admins of new faults and the reporter of status changes.
-- The same migration renames the `finance_admin_requests` category `propel_expenses` → `glasshouse_expenses` (rebrand); the frontend reads `ADMIN_REQUEST_CATEGORIES` in `src/lib/financeAdminRequests.ts`.
+- The same migration renames the `finance_admin_requests` category to `glasshouse_expenses` (rebrand); the frontend reads `ADMIN_REQUEST_CATEGORIES` in `src/lib/financeAdminRequests.ts`.
 - `RESPONSIVE_FILTER=FaultLog node scripts/responsive-smoke.cjs` covers both role views at all fixture widths.
 
 ## Known warnings (non-blocking)

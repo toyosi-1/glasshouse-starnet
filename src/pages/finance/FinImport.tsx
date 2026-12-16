@@ -133,7 +133,7 @@ export default function FinImport({ initialType }: { initialType?: ImportType })
       if (amt === 0) { issues.push({row:i+2,level:'warning',message:'Zero balance row will be skipped.'}); return; }
       net += amt; usable++;
     });
-    issues.push({row:0,level:'warning',message:`${usable} account balance(s) → ONE draft journal dated ${openDate||'—'}; net ${net.toLocaleString('en-NG',{minimumFractionDigits:2})} posts to ${offset?`${offset.code} ${offset.name}`:'opening balance adjustments'} as the offset. Compare with the Zoho closing trial balance before publishing.`});
+    issues.push({row:0,level:'warning',message:`${usable} account balance(s) → ONE draft journal dated ${openDate||'—'}; net ${net.toLocaleString('en-NG',{minimumFractionDigits:2})} posts to ${offset?`${offset.code} ${offset.name}`:'opening balance adjustments'} as the offset. Compare with the closing trial balance in the accounting system before publishing.`});
     return {records:rows.length,issues,rows};
   };
   const validateFile=async()=>{
@@ -236,7 +236,7 @@ export default function FinImport({ initialType }: { initialType?: ImportType })
         }
         const net = lines.reduce((s, l) => s + (l.dr ?? 0) - (l.cr ?? 0), 0);
         lines.push({ accountId: offset.id, dr: net < 0 ? -net : 0, cr: net > 0 ? net : 0, memo: 'Opening balance offset' });
-        try { await postJournal({ no: `OPEN-${openDate}`, source: 'journal', date: openDate, status: 'draft', ref: 'Opening balances — reconcile against Zoho closing trial balance before publishing', createdBy: me }, lines); ok = lines.length - 1; }
+        try { await postJournal({ no: `OPEN-${openDate}`, source: 'journal', date: openDate, status: 'draft', ref: 'Opening balances — reconcile against the closing trial balance in the accounting system before publishing', createdBy: me }, lines); ok = lines.length - 1; }
         catch (e) { skipped = rows.length; errors.push((e as Error).message); throw e; }
       } else {
         // group rows by journal number → one balanced entry per number
@@ -300,9 +300,9 @@ export default function FinImport({ initialType }: { initialType?: ImportType })
     <div className="space-y-4">
       <fieldset disabled={busy} className="card p-5 space-y-4 min-w-0">
         <div>
-          <h2 className="font-black text-slate-900">Reviewed Zoho / spreadsheet import</h2>
+          <h2 className="font-black text-slate-900">Reviewed spreadsheet import</h2>
           <p className="text-xs text-slate-500 mt-1">Use an Excel (.xlsx) workbook with one populated worksheet, or comma-delimited UTF-8 CSV. Save .xls as .xlsx and formulas as values first. Map fields, resolve every extra column, then validate the entire file before any import writes. Other encodings, delimiters and report-style layouts require conversion first.</p>
-          <p className="text-xs text-amber-700 mt-2">This screen imports accounts, contacts, items, manual journals and opening balances (one draft journal offset to Opening balance adjustments — reconcile against the Zoho closing trial balance before publishing). Use Linked document migration for invoices, bills, credits and allocated payments/receipts. Attachments and refunds need separate reviewed handling. Foreign-currency journals (e.g. USD) are supported: map Currency code and Exchange rate and each line converts to ₦ at its own rate. Do not import both a full ledger and its underlying documents or duplicate opening balances.</p>
+          <p className="text-xs text-amber-700 mt-2">This screen imports accounts, contacts, items, manual journals and opening balances (one draft journal offset to Opening balance adjustments — reconcile against the closing trial balance in the accounting system before publishing). Use Linked document migration for invoices, bills, credits and allocated payments/receipts. Attachments and refunds need separate reviewed handling. Foreign-currency journals (e.g. USD) are supported: map Currency code and Exchange rate and each line converts to ₦ at its own rate. Do not import both a full ledger and its underlying documents or duplicate opening balances.</p>
           <Link className="btn-secondary mt-2 whitespace-normal" to="/finance/ledger/import/documents">Linked invoice / bill / payment migration →</Link>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-2 items-end">
@@ -435,26 +435,26 @@ export default function FinImport({ initialType }: { initialType?: ImportType })
         )}
       </div>
 
-      {/* ---------- ZOHO BOOKS EXPORT ---------- */}
-      <div className="card p-5 space-y-3" aria-label="Zoho Books export">
-        <h2 className="font-black text-slate-900">Export for Zoho Books</h2>
-        <p className="text-xs text-slate-500">Import <b>Bills</b> first, then <b>Payments Made</b>. Each approved PO is one bill for its full amount. Every instalment, including part payments, is a payment applied to that bill — never a new bill. Use the date range to export only new entries and avoid duplicates in Zoho.</p>
+      {/* ---------- ACCOUNTING EXPORT ---------- */}
+      <div className="card p-5 space-y-3" aria-label="Accounting software export">
+        <h2 className="font-black text-slate-900">Export for accounting software</h2>
+        <p className="text-xs text-slate-500">Import <b>Bills</b> first, then <b>Payments Made</b>. Each approved PO is one bill for its full amount. Every instalment, including part payments, is a payment applied to that bill — never a new bill. Use the date range to export only new entries and avoid duplicates in the accounting system.</p>
         {facilityFinance.error && <p role="alert" className="text-xs text-red-600">Could not load payments: {facilityFinance.error}</p>}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-w-md">
           <div><label className="label" htmlFor="zoho-from">From</label><input id="zoho-from" className="input" type="date" value={zohoFrom} onChange={e => setZohoFrom(e.target.value)} /></div>
           <div><label className="label" htmlFor="zoho-to">To</label><input id="zoho-to" className="input" type="date" value={zohoTo} min={zohoFrom || undefined} onChange={e => setZohoTo(e.target.value)} /></div>
         </div>
         <div className="flex gap-2 flex-wrap">
-          <button className="btn-secondary text-xs" disabled={facilityFinance.loading} onClick={() => downloadCsv(`zoho-bills-${zohoSuffix}.csv`, ZOHO_BILL_HEADERS, zoho.bills)}><Download size={13} />1. Bills ({zoho.bills.length})</button>
-          <button className="btn-secondary text-xs" disabled={facilityFinance.loading || !!facilityFinance.error} onClick={() => downloadCsv(`zoho-payments-made-${zohoSuffix}.csv`, ZOHO_PAYMENT_HEADERS, zoho.payments)}><Download size={13} />2. Payments made ({zoho.payments.length})</button>
+          <button className="btn-secondary text-xs" disabled={facilityFinance.loading} onClick={() => downloadCsv(`accounting-bills-${zohoSuffix}.csv`, ZOHO_BILL_HEADERS, zoho.bills)}><Download size={13} />1. Bills ({zoho.bills.length})</button>
+          <button className="btn-secondary text-xs" disabled={facilityFinance.loading || !!facilityFinance.error} onClick={() => downloadCsv(`accounting-payments-made-${zohoSuffix}.csv`, ZOHO_PAYMENT_HEADERS, zoho.payments)}><Download size={13} />2. Payments made ({zoho.payments.length})</button>
         </div>
-        <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900 space-y-1.5" aria-label="Before importing into Zoho">
-          <p className="font-bold">Before importing into Zoho</p>
+        <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900 space-y-1.5" aria-label="Before importing into the accounting system">
+          <p className="font-bold">Before importing into the accounting system</p>
           <ol className="list-decimal pl-4 space-y-1">
             <li><b>Import order:</b> import the Bills file first, then Payments Made, so each payment can find its bill by Bill Number (the PO number).</li>
-            <li><b>Withholding tax:</b> each payment row has Amount (cash paid), Withholding Tax, and Amount Applied to Bill (the gross total). Map the Withholding Tax column to your Zoho tax setup once during import and confirm the bill’s Balance Due is reduced by the gross amount.</li>
-            <li><b>Location:</b> Glasshouse facility names (Facility column) differ from Zoho locations such as “Space and Array Ltd - OSD Operation”. Choose the correct Zoho location on the import screen.</li>
-            <li><b>Existing Zoho records are not changed.</b> Any part payment previously entered as a separate bill must be corrected manually in Zoho. Export with a date range starting after your last import to avoid duplicates.</li>
+            <li><b>Withholding tax:</b> each payment row has Amount (cash paid), Withholding Tax, and Amount Applied to Bill (the gross total). Map the Withholding Tax column to your accounting system's tax setup once during import and confirm the bill’s Balance Due is reduced by the gross amount.</li>
+            <li><b>Location:</b> Glasshouse facility names (Facility column) differ from location names in the accounting system. Choose the correct location on the import screen.</li>
+            <li><b>Existing records in the accounting system are not changed.</b> Any part payment previously entered as a separate bill must be corrected manually in the accounting system. Export with a date range starting after your last import to avoid duplicates.</li>
           </ol>
           <p className="text-amber-800">Bill dates use the PO issue date (Nigeria time). In Glasshouse’s own ledger the bill is dated with its first payment, so closed periods are never changed.</p>
         </div>

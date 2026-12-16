@@ -915,7 +915,7 @@ export async function fetchFinJournal(): Promise<{ entries: FinJournalEntry[]; l
   ]);
   fail(e.error); fail(l.error);
   return {
-    entries: (e.data ?? []).map(r => ({ id: r.id, reversalOf: r.reversal_of ?? undefined, publishOn: r.publish_on ?? undefined, attachments: r.attachments ?? [], no: r.no, source: r.source, sourceId: r.source_id ?? undefined, date: r.date, ref: r.ref ?? undefined, notes: r.notes ?? undefined, status: r.status, submittedBy: r.submitted_by ?? undefined, submittedAt: r.submitted_at ?? undefined, approvedBy: r.approved_by ?? undefined, approvedAt: r.approved_at ?? undefined, approvalNote: r.approval_note ?? undefined, createdBy: r.created_by, createdAt: r.created_at })),
+    entries: (e.data ?? []).map(r => ({ id: r.id, reversalOf: r.reversal_of ?? undefined, publishOn: r.publish_on ?? undefined, attachments: r.attachments ?? [], no: r.no, source: r.source, sourceId: r.source_id ?? undefined, date: r.date, ref: r.ref ?? undefined, notes: r.notes ?? undefined, status: r.status, submittedBy: r.submitted_by ?? undefined, submittedAt: r.submitted_at ?? undefined, approvedBy: r.approved_by ?? undefined, approvedAt: r.approved_at ?? undefined, approvalNote: r.approval_note ?? undefined, createdBy: r.created_by, createdAt: r.created_at, systemLocked: r.system_locked ?? undefined })),
     lines: (l.data ?? []).map(r => ({ id: r.id, entryId: r.entry_id, accountId: r.account_id, debit: Number(r.debit), credit: Number(r.credit), memo: r.memo ?? undefined, contactId: r.contact_id ?? undefined, siteId: r.site_id ?? undefined })),
   };
 }
@@ -971,8 +971,8 @@ async function fetchAllFinanceRows(table: string) {
   return rows.map(row => Object.fromEntries(Object.entries(row).map(([key,value]) => [key.replace(/_([a-z])/g, (_,c: string)=>c.toUpperCase()), ['debit','credit','total','paid','price'].includes(key) ? Number(value) : value])));
 }
 export async function fetchAccountingAuditData(): Promise<import('./accountingAudit').AuditData> {
-  const [accounts,entries,lines,documents,activity,sites] = await Promise.all(['fin_accounts','fin_journal_entries','fin_journal_lines','fin_documents','fin_activity','sites'].map(fetchAllFinanceRows));
-  return { accounts, entries, lines, documents, activity, sites } as unknown as import('./accountingAudit').AuditData;
+  const [accounts,entries,lines,documents,activity,sites,assets] = await Promise.all(['fin_accounts','fin_journal_entries','fin_journal_lines','fin_documents','fin_activity','sites','fin_fixed_assets'].map(fetchAllFinanceRows));
+  return { accounts, entries, lines, documents, activity, sites, assets } as unknown as import('./accountingAudit').AuditData;
 }
 export async function fetchFinanceImportContext(): Promise<import('./financeImportPreflight').ImportContext> {
   const [[accounts,contacts,items,entries,sites],lock] = await Promise.all([

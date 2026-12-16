@@ -5,7 +5,7 @@ create table if not exists public.finance_admin_requests (
   submitted_by_name text not null,
   description text not null check (length(btrim(description)) between 1 and 200),
   additional_information text not null default '' check (length(additional_information) <= 10000),
-  category text not null check (category in ('propel_expenses', 'administrative_cost')),
+  category text not null check (category in ('glasshouse_expenses', 'administrative_cost')),
   amount numeric(14,2) not null check (amount > 0 and amount < 1000000000000),
   vendor_id text references public.vendors(id),
   vendor_name text,

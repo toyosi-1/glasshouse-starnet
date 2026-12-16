@@ -111,7 +111,7 @@ their project or through the app's own admin screens.
 `?tenant=<slug>` in the URL, or `localStorage.setItem('glasshouse-tenant', '<slug>')`
 then reload — dev builds only.
 
-The registry ships an `acme` fixture (admin/fm/tech only, pointing at the Propel
+The registry ships an `acme` fixture (admin/fm/tech only, pointing at the main
 project) purely to exercise portal gating — `?tenant=acme` then log in as any
 disabled-portal role shows the "Portal not enabled" screen. Replace or remove it
 when real tenants are added. `scripts/tenant-gate-test.cjs` runs the full check

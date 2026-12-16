@@ -29,7 +29,7 @@ export interface FinanceAdminRequest {
 export const financeRequestReference = (number: number) => `FAR-${String(number).padStart(6, '0')}`;
 export const requestError = (error: unknown) => error && typeof error === 'object' && 'message' in error ? String(error.message) : 'Unable to save. Please try again.';
 export const INVOICE_BUCKET = 'finance-admin-invoices';
-export const INVOICE_TYPES: Record<string, string> = { 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png' };
+export const INVOICE_TYPES: Record<string, string> = { 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
 
 const DEMO = import.meta.env.DEV && import.meta.env.VITE_ENABLE_DEMO_MODE === 'true';
 const demoDays = (d: number) => new Date(Date.now() - d * 86400000).toISOString();

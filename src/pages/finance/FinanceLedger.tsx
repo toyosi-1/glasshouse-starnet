@@ -4,6 +4,8 @@ import { BookOpen, Users, Package, TrendingUp, TrendingDown, Landmark, BookMarke
 import FinImport from './FinImport';
 import RecurringJournals from './RecurringJournals';
 import DocumentMigration from './DocumentMigration';
+import FixedAssets from './FixedAssets';
+import FixedAssetSchedule from './FixedAssetSchedule';
 import { ppmToday } from '../../lib/ppmMonitoring';
 import AccountingAuditExport from './AccountingAuditExport';
 import SectionLocks from './SectionLocks';
@@ -584,6 +586,7 @@ export default function FinanceLedger() {
 
   if(tab==='journals'&&pSub==='recurring')return <RecurringJournals/>;
   if(tab==='import'&&pSub==='documents')return <DocumentMigration/>;
+  if(pTab==='assets')return pSub==='schedule'?<FixedAssetSchedule/>:<FixedAssets/>;
 
   return (
     <div className="space-y-5">
@@ -1239,7 +1242,7 @@ export default function FinanceLedger() {
                               return finJournalLines.filter(l => l.entryId === e.id && l.accountId === a.id).map(l => {
                                 const lSite = l.siteId ?? src?.siteId;
                                 return (
-                                <tr key={l.id}><td className="py-1.5 pl-4 text-slate-400 w-24">{e.date}</td><td className="font-mono w-24">{e.no}</td><td className="text-slate-500">{src ? `${src.no} · ${KIND_LABEL[src.kind] ?? src.kind}` : e.source === 'payment' ? `${e.ref ?? e.no} · Facility payment` : e.source === 'facility_bill' ? `${e.ref ?? e.no} · Facility bill` : 'Manual journal'}{lSite ? ` · ${siteName(lSite)}` : ' · Company / admin'}{l.memo ? ` — ${l.memo}` : ''}</td><td className="text-right tabular-nums w-24">{l.debit ? fmt(l.debit) : ''}</td><td className="text-right tabular-nums w-24">{l.credit ? fmt(l.credit) : ''}</td></tr>
+                                <tr key={l.id}><td className="py-1.5 pl-4 text-slate-400 w-24">{e.date}</td><td className="font-mono w-24">{e.no}</td><td className="text-slate-500">{src ? `${src.no} · ${KIND_LABEL[src.kind] ?? src.kind}` : e.source === 'payment' ? `${e.ref ?? e.no} · Facility payment` : e.source === 'facility_bill' ? `${e.ref ?? e.no} · Facility bill` : e.source === 'depreciation' ? `${e.ref ?? e.no} · Fixed asset` : 'Manual journal'}{lSite ? ` · ${siteName(lSite)}` : ' · Company / admin'}{l.memo ? ` — ${l.memo}` : ''}</td><td className="text-right tabular-nums w-24">{l.debit ? fmt(l.debit) : ''}</td><td className="text-right tabular-nums w-24">{l.credit ? fmt(l.credit) : ''}</td></tr>
                                 );
                               });
                             })}

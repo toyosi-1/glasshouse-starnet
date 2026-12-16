@@ -11,7 +11,7 @@ OUTPUT = ROOT / 'Glasshouse-WMS-Client-User-Manual.docx'
 
 # Per-client values: the organisation this copy is issued to and its live platform address.
 PLATFORM_URL = 'https://propelwms.com'
-CLIENT_ORG = 'Propel Properties & Facilities Services Ltd.'
+CLIENT_ORG = 'Glasshouse Works Management Ltd.'
 
 CONTENT = r'''
 # 1. Welcome and purpose

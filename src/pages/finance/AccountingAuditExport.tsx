@@ -17,7 +17,7 @@ export default function AccountingAuditExport({initialKind='journals'}: {initial
   const [busy,setBusy]=useState(false);
   const [preview,setPreview]=useState<{ key:string; headers:string[]; rows:(string|number|undefined)[][] }|null>(null);
   const filterKey=JSON.stringify([kind,from,to,siteId,status]);
-  const labels: Record<AuditKind,string>={accounts:'Chart of accounts',journals:'Journal detail',ledger:'General ledger with opening/closing balances',trial:'Trial balance (as of end date)',pl:'Profit & loss — monthly',bs:'Balance sheet (as of end date)',documents:'Sales/purchase document register',activity:'Finance activity log',evidence:'Journal evidence index'};
+  const labels: Record<AuditKind,string>={accounts:'Chart of accounts',journals:'Journal detail',ledger:'General ledger with opening/closing balances',trial:'Trial balance (as of end date)',pl:'Profit & loss — monthly',bs:'Balance sheet (as of end date)',documents:'Sales/purchase document register',activity:'Finance activity log',evidence:'Journal evidence index',fa_schedule:'Fixed asset schedule (year of end date)',dep_charges:'Depreciation charges detail'};
   const prepare=async(download:boolean)=>{
     setBusy(true);
     try {

@@ -1,9 +1,10 @@
 import type { FinAccount, FinJournalEntry, FinJournalLine, FinDocument, FinActivity, Site } from '../types';
 import { balanceSheetRows, profitLossRows, statementExportRows } from './financialStatements';
+import { assetScheduleRows, depreciationChargeRows, type FixedAsset } from './fixedAssets';
 
-export type AuditKind = 'accounts' | 'journals' | 'ledger' | 'trial' | 'pl' | 'bs' | 'documents' | 'activity' | 'evidence';
+export type AuditKind = 'accounts' | 'journals' | 'ledger' | 'trial' | 'pl' | 'bs' | 'documents' | 'activity' | 'evidence' | 'fa_schedule' | 'dep_charges';
 export type AuditCell = string | number | undefined;
-export interface AuditData { accounts: FinAccount[]; entries: FinJournalEntry[]; lines: FinJournalLine[]; documents: FinDocument[]; activity: FinActivity[]; sites: Site[] }
+export interface AuditData { accounts: FinAccount[]; entries: FinJournalEntry[]; lines: FinJournalLine[]; documents: FinDocument[]; activity: FinActivity[]; sites: Site[]; assets: FixedAsset[] }
 export interface AuditFilter { from: string; to: string; siteId: string; status: 'published' | 'all' }
 const income = ['Income', 'Other Income'];
 const expense = ['Cost of Goods Sold', 'Expense', 'Other Expense'];
@@ -43,6 +44,24 @@ export function auditExport(kind: AuditKind, data: AuditData, filter: AuditFilte
   };
   const closing = balances();
   const opening = balances(true);
+  const normAssets = (data.assets ?? []).map(a => ({ ...a, purchaseCost: Number(a.purchaseCost), salvageValue: Number(a.salvageValue), disposalProceeds: a.disposalProceeds == null ? undefined : Number(a.disposalProceeds), reducingRate: a.reducingRate == null ? undefined : Number(a.reducingRate), usefulLifeMonths: a.usefulLifeMonths == null ? undefined : Number(a.usefulLifeMonths) }));
+  if (kind === 'fa_schedule') {
+    const year = filter.to ? Number(filter.to.slice(0, 4)) : new Date().getFullYear();
+    const rows = assetScheduleRows(normAssets, data.entries, data.lines, year).filter(r => !filter.siteId || r.asset.siteId === filter.siteId);
+    const accName = (id: string) => { const a = byAccount.get(id); return a ? `${a.code} ${a.name}` : id; };
+    return { headers: ['Asset', 'Type', 'Facility', 'Purchased', 'Method', 'Cost B/F', 'Additions', 'Disposals', 'Cost C/F', 'Accum. Dep. B/F', 'Charge for Year', 'Disposal Relief', 'Accum. Dep. C/F', 'Net Book Value', 'Status', 'Asset Account', 'Accum. Dep. Account'], rows: rows.map(r => [
+      r.asset.name, r.asset.assetType, site(r.asset.siteId), r.asset.purchaseDate, r.asset.method === 'straight_line' ? `Straight line · ${r.asset.usefulLifeMonths} months` : `Reducing balance · ${r.asset.reducingRate}%`,
+      r.costBf, r.additions, r.disposals, r.costCf, r.accumBf, r.chargeYear, r.reliefYear, r.accumCf, r.nbv,
+      r.asset.status === 'disposed' ? `Disposed ${r.asset.disposedOn ?? ''}` : 'Active', accName(r.asset.assetAccountId), accName(r.asset.accumDepAccountId)]) };
+  }
+  if (kind === 'dep_charges') {
+    const rows = depreciationChargeRows(normAssets, data.entries, data.lines, filter.from || '0000-01-01', filter.to || '9999-12-31');
+    const assetById = new Map(normAssets.map(a => [a.id, a]));
+    return { headers: ['Journal Date', 'Journal Number', 'Asset', 'Facility', 'Depreciation Expense Account', 'Accumulated Depreciation Account', 'Charge'], rows: rows.filter(r => !filter.siteId || assetById.get(r.assetId)?.siteId === filter.siteId).map(r => {
+      const a = assetById.get(r.assetId)!; const exp = byAccount.get(a.depExpenseAccountId); const acc = byAccount.get(a.accumDepAccountId);
+      return [r.date, r.no, a.name, site(a.siteId), exp ? `${exp.code} ${exp.name}` : a.depExpenseAccountId, acc ? `${acc.code} ${acc.name}` : a.accumDepAccountId, r.amount];
+    }) };
+  }
   if (kind === 'accounts') return { headers: ['Account Code', 'Account Name', 'Account Type', 'Parent Account Code', 'Locked'], rows: data.accounts.map(a => [a.code, a.name, a.type, byAccount.get(a.parentId ?? '')?.code ?? '', String(a.locked)]) };
   if (kind === 'journals') return { headers: ['Journal Date', 'Journal Number', 'Account Code', 'Account Name', 'Debit', 'Credit', 'Description', 'Reference', 'Status', 'Source', 'Facility', 'Created By', 'Created At', 'Reversal Of', 'Publish On', 'Evidence Count', 'Journal ID', 'Line ID'], rows: journalLines.map(l => {
     const e = byEntry.get(l.entryId)!; const a = byAccount.get(l.accountId);

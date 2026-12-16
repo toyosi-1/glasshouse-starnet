@@ -7,7 +7,7 @@ OUT = Path.home() / 'Downloads' / 'Glasshouse-Facilities-Management-Platform-Pro
 
 # Per-client values: the organisation this proposal is addressed to and its platform address.
 PLATFORM_URL = 'https://propelwms.com'
-CLIENT_ORG = 'Propel Properties & Facilities Services Ltd.'
+CLIENT_ORG = 'Glasshouse Works Management Ltd.'
 
 doc = Document()
 for section in doc.sections:
