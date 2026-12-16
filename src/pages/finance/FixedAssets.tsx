@@ -11,11 +11,18 @@ const today = () => new Date().toLocaleDateString('en-CA');
 const METHOD_LABEL: Record<FixedAsset['method'], string> = { straight_line: 'Straight line', reducing_balance: 'Reducing balance' };
 const assetAccumulated = (a: FixedAsset) => a.purchaseCost - assetNbvAt(a, '9999-12-01');
 
-const blankForm = (): NewFixedAsset => ({
-  name: '', assetType: 'General', purchaseDate: today(), purchaseCost: 0, salvageValue: 0,
-  siteId: '', method: 'straight_line', usefulLifeMonths: 60, reducingRate: 25,
-  assetAccountId: 'acc_1500', accumDepAccountId: 'acc_1510', depExpenseAccountId: 'acc_6070', bankAccountId: 'acc_1100',
-});
+const blankForm = (accounts: { id: string; code: string; type: string }[]): NewFixedAsset => {
+  const fixed = accounts.filter(a => a.type === 'Fixed Asset');
+  const exp = accounts.filter(a => ['Expense', 'Other Expense', 'Cost of Goods Sold'].includes(a.type));
+  const bank = accounts.filter(a => ['Cash', 'Bank'].includes(a.type));
+  const pick = (list: typeof accounts, codes: string[]) => (list.find(a => codes.includes(a.code)) ?? list[0])?.id ?? '';
+  return {
+    name: '', assetType: 'General', purchaseDate: today(), purchaseCost: 0, salvageValue: 0,
+    siteId: '', method: 'straight_line', usefulLifeMonths: 60, reducingRate: 25,
+    assetAccountId: pick(fixed, ['1500']), accumDepAccountId: pick(fixed, ['1520', '1510']),
+    depExpenseAccountId: pick(exp, ['6070', '5080']), bankAccountId: pick(bank, ['1100', '1010']),
+  };
+};
 
 export default function FixedAssets() {
   const { finAccounts, sites, currentUser } = useStore();
@@ -97,7 +104,7 @@ export default function FixedAssets() {
         <div className="flex gap-2 flex-wrap">
           <Link to="/finance/ledger/assets/schedule" className="btn-secondary text-xs"><FileBarChart size={12} />Asset schedule report</Link>
           {canManage && <button className="btn-secondary text-xs" disabled={busy === 'run'} onClick={() => void postNow()}><RefreshCw size={12} />{busy === 'run' ? 'Posting…' : 'Post depreciation now'}</button>}
-          {canManage && <button className="btn-primary text-xs" onClick={() => setForm(blankForm())}><Plus size={12} />New asset</button>}
+          {canManage && <button className="btn-primary text-xs" onClick={() => setForm(blankForm(finAccounts))}><Plus size={12} />New asset</button>}
         </div>
       </div>
 

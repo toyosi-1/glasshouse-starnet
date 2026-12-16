@@ -1,4 +1,6 @@
 import { supabase } from './supabase';
+import { MOCK_FIXED_ASSETS } from '../data/mockData';
+import { useStore } from '../store/useStore';
 import type { FinJournalEntry, FinJournalLine } from '../types';
 
 export interface FixedAsset {
@@ -44,7 +46,21 @@ export interface NewFixedAsset {
 const fail = (e: { message?: string } | null | undefined) => { if (e) throw new Error(e.message || 'Request failed'); };
 
 const DEMO = import.meta.env.DEV && import.meta.env.VITE_ENABLE_DEMO_MODE === 'true';
-const demoAssets: FixedAsset[] = [];
+const demoAssets: FixedAsset[] = MOCK_FIXED_ASSETS.map(a => ({ ...a }));
+let demoSeq = 0;
+
+const monthEnd = (m: string) => { const [y, mo] = m.split('-').map(Number); return new Date(y, mo, 0).toISOString().slice(0, 10); };
+const monthLabel = (m: string) => new Date(`${m}T12:00:00`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+const pushDemoJournals = (entries: FinJournalEntry[], lines: FinJournalLine[]) => {
+  const s = useStore.getState();
+  useStore.setState({ finJournalEntries: [...s.finJournalEntries, ...entries], finJournalLines: [...s.finJournalLines, ...lines] });
+};
+const demoEntry = (a: FixedAsset, kind: 'DEP' | 'DSP', month: string, date: string, ref: string, notes: string): FinJournalEntry => ({
+  id: `je_demo_${++demoSeq}`, no: `${kind}-${a.id}-${month.replaceAll('-', '')}`, source: 'depreciation', sourceId: a.id,
+  date, ref, notes, status: 'published', createdBy: 'Demo', createdAt: new Date().toISOString(), systemLocked: true,
+});
+const demoLine = (entryId: string, accountId: string, debit: number, credit: number, memo: string, siteId?: string): FinJournalLine =>
+  ({ id: `jl_demo_${++demoSeq}`, entryId, accountId, debit, credit, memo, siteId });
 
 const monthFirst = (d: string) => d.slice(0, 7) + '-01';
 const nextMonth = (m: string) => { const [y, mo] = m.split('-').map(Number); return mo === 12 ? `${y + 1}-01-01` : `${y}-${String(mo + 1).padStart(2, '0')}-01`; };
@@ -67,7 +83,7 @@ export async function fetchFixedAssets(): Promise<FixedAsset[]> {
 export async function createFixedAsset(asset: NewFixedAsset): Promise<string> {
   if (DEMO) {
     const id = `fas_demo_${Date.now()}`;
-    demoAssets.push({ ...asset, id, bankAccountId: asset.bankAccountId ?? 'acc_1100', status: 'active', createdBy: 'demo', createdAt: new Date().toISOString() });
+    demoAssets.push({ ...asset, id, bankAccountId: asset.bankAccountId ?? 'fa-1010', status: 'active', createdBy: 'demo', createdAt: new Date().toISOString() });
     return id;
   }
   const { data, error } = await supabase.rpc('fin_create_fixed_asset', { p_asset: asset });
@@ -80,12 +96,24 @@ export async function runDepreciation(month?: string): Promise<{ posted: number;
     const now = new Date();
     const prev = new Date(now.getFullYear(), now.getMonth() - 1, 1);
     const target = (month ?? `${prev.getFullYear()}-${String(prev.getMonth() + 1).padStart(2, '0')}`).slice(0, 7);
-    let posted = 0;
+    const entries: FinJournalEntry[] = []; const lines: FinJournalLine[] = []; let posted = 0;
     demoAssets.forEach(a => {
       if (a.status !== 'active') return;
       let m = a.postedThrough ?? monthFirst(a.purchaseDate);
-      while (m <= `${target.slice(0, 7)}-01`) { if (charge(a, assetNbvAt(a, m)) <= 0) break; a.postedThrough = m; posted++; m = nextMonth(m); }
+      const limit = `${target.slice(0, 7)}-01`;
+      while (m <= limit) {
+        const c = charge(a, assetNbvAt(a, m));
+        if (c <= 0) break;
+        const e = demoEntry(a, 'DEP', m, monthEnd(m), `Depreciation — ${a.name} — ${monthLabel(m)}`,
+          a.method === 'straight_line' ? `Straight line over ${a.usefulLifeMonths} months` : `Reducing balance at ${a.reducingRate}% per annum`);
+        entries.push(e);
+        lines.push(
+          demoLine(e.id, a.depExpenseAccountId, c, 0, `Depreciation — ${a.name}`, a.siteId),
+          demoLine(e.id, a.accumDepAccountId, 0, c, `Accumulated depreciation — ${a.name}`, a.siteId));
+        a.postedThrough = m; posted++; m = nextMonth(m);
+      }
     });
+    if (entries.length) pushDemoJournals(entries, lines);
     return { posted, skipped: 0, through: `${target.slice(0, 7)}-28` };
   }
   const { data, error } = await supabase.rpc('fin_run_asset_depreciation', { p_month: month ?? null });
@@ -99,8 +127,19 @@ export async function disposeFixedAsset(assetId: string, date: string, proceeds:
     if (!a) throw new Error('Asset not found');
     if (a.status === 'disposed') throw new Error('Asset already disposed');
     await runDepreciation(date);
-    Object.assign(a, { status: 'disposed', disposedOn: date, disposalProceeds: proceeds, bankAccountId: bankAccountId ?? a.bankAccountId });
-    return `je_demo_${Date.now()}`;
+    const accum = a.purchaseCost - assetNbvAt(a, '9999-12-01');
+    const nbv = a.purchaseCost - accum;
+    const e = demoEntry(a, 'DSP', date, date, `Disposal — ${a.name}`, 'Asset derecognised; accumulated depreciation released, proceeds banked');
+    const lines = [
+      demoLine(e.id, a.accumDepAccountId, accum, 0, 'Accumulated depreciation released', a.siteId),
+      demoLine(e.id, a.assetAccountId, 0, a.purchaseCost, 'Asset cost derecognised', a.siteId),
+    ];
+    if (proceeds > 0) lines.push(demoLine(e.id, bankAccountId ?? a.bankAccountId, proceeds, 0, 'Disposal proceeds', a.siteId));
+    if (nbv - proceeds > 0) lines.push(demoLine(e.id, 'fa-6930', nbv - proceeds, 0, `Loss on disposal of ${a.name}`, a.siteId));
+    if (proceeds - nbv > 0) lines.push(demoLine(e.id, 'fa-6930', 0, proceeds - nbv, `Gain on disposal of ${a.name}`, a.siteId));
+    pushDemoJournals([e], lines);
+    Object.assign(a, { status: 'disposed', disposedOn: date, disposalProceeds: proceeds, bankAccountId: bankAccountId ?? a.bankAccountId, disposalJournalId: e.id });
+    return e.id;
   }
   const { data, error } = await supabase.rpc('fin_dispose_fixed_asset', { p_asset_id: assetId, p_date: date, p_proceeds: proceeds, p_bank_account_id: bankAccountId ?? null });
   fail(error);

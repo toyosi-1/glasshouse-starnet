@@ -9,6 +9,7 @@ import type {
   FinRecurring, FinActivity, BankStatement, BankStatementLine
 } from '../types';
 import type { PropertyUnit } from '../lib/tenancyRegistry';
+import type { FixedAsset } from '../lib/fixedAssets';
 import type { FacilityCategory, FacilityLineItem, FacilityAllocation, FacilityLineItemAllocation, FacilityPayment } from '../lib/facilityBudget';
 
 const DEFAULT_SITE_EXTRA = {
@@ -628,6 +629,7 @@ export const MOCK_FIN_ACCOUNTS: FinAccount[] = [
   { id: 'fa-1200', code: '1200', name: 'Accounts receivable', type: 'Accounts Receivable', locked: true },
   { id: 'fa-1500', code: '1500', name: 'Fixed assets', type: 'Fixed Asset', locked: true },
   { id: 'fa-1510', code: '1510', name: 'Plant & machinery', type: 'Fixed Asset', parentId: 'fa-1500', locked: false },
+  { id: 'fa-1520', code: '1520', name: 'Accumulated depreciation', type: 'Fixed Asset', parentId: 'fa-1500', locked: false },
   { id: 'fa-2000', code: '2000', name: 'Accounts payable', type: 'Accounts Payable', locked: true },
   { id: 'fa-2100', code: '2100', name: 'VAT payable', type: 'Other Current Liability', locked: true },
   { id: 'fa-3000', code: '3000', name: 'Retained earnings', type: 'Equity', locked: true },
@@ -643,6 +645,8 @@ export const MOCK_FIN_ACCOUNTS: FinAccount[] = [
   { id: 'fa-5050', code: '5050', name: 'Insurance', type: 'Expense', parentId: 'fa-5000', locked: false },
   { id: 'fa-5060', code: '5060', name: 'Fuel & diesel', type: 'Expense', parentId: 'fa-5000', locked: false },
   { id: 'fa-5070', code: '5070', name: 'Professional fees', type: 'Expense', parentId: 'fa-5000', locked: false },
+  { id: 'fa-5080', code: '5080', name: 'Depreciation expense', type: 'Expense', parentId: 'fa-5000', locked: false },
+  { id: 'fa-6930', code: '6930', name: 'Gain/loss on disposal of assets', type: 'Other Expense', locked: true },
 ];
 
 export const MOCK_FIN_CONTACTS: FinContact[] = [
@@ -711,6 +715,60 @@ export const MOCK_FIN_JOURNAL_LINES: FinJournalLine[] = [
   jl('jl22', 'je11', 'fa-5010', 210000, 0, 'Depreciation — plant & machinery'),
   jl('jl23', 'je11', 'fa-1510', 0, 210000, 'Accumulated depreciation'),
 ];
+
+/* ---------- Fixed asset register + generated depreciation journals ---------- */
+const mAgoFirst = (n: number) => { const d = new Date(now.getFullYear(), now.getMonth() - n, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`; };
+const mAgoDay = (n: number, day: number) => { const d = new Date(now.getFullYear(), now.getMonth() - n, day); return d.toISOString().slice(0, 10); };
+const monthEndOf = (mFirst: string) => { const [y, mo] = mFirst.split('-').map(Number); return new Date(y, mo, 0).toISOString().slice(0, 10); };
+const nextMonthOf = (m: string) => { const [y, mo] = m.split('-').map(Number); return mo === 12 ? `${y + 1}-01-01` : `${y}-${String(mo + 1).padStart(2, '0')}-01`; };
+
+export const MOCK_FIXED_ASSETS: FixedAsset[] = [
+  { id: 'fas1', name: 'Toyota Hilux — operations fleet', assetType: 'Vehicle', purchaseDate: mAgoDay(9, 10), purchaseCost: 32000000, salvageValue: 6200000, siteId: 's1', method: 'straight_line', usefulLifeMonths: 60, assetAccountId: 'fa-1510', accumDepAccountId: 'fa-1520', depExpenseAccountId: 'fa-5080', bankAccountId: 'fa-1010', postedThrough: mAgoFirst(2), status: 'active', createdBy: 'u5', createdAt: mAgoDay(9, 10) + 'T09:00:00.000Z' },
+  { id: 'fas2', name: 'Perkins 60kVA generator', assetType: 'Plant & machinery', purchaseDate: mAgoDay(6, 2), purchaseCost: 14500000, salvageValue: 1450000, siteId: 's1', method: 'reducing_balance', reducingRate: 25, assetAccountId: 'fa-1510', accumDepAccountId: 'fa-1520', depExpenseAccountId: 'fa-5080', bankAccountId: 'fa-1010', postedThrough: mAgoFirst(2), status: 'active', createdBy: 'u5', createdAt: mAgoDay(6, 2) + 'T09:00:00.000Z' },
+  { id: 'fas3', name: 'VRV air-conditioning plant', assetType: 'Plant & machinery', purchaseDate: mAgoDay(3, 20), purchaseCost: 9800000, salvageValue: 480000, siteId: 's1', method: 'straight_line', usefulLifeMonths: 96, assetAccountId: 'fa-1510', accumDepAccountId: 'fa-1520', depExpenseAccountId: 'fa-5080', bankAccountId: 'fa-1010', postedThrough: mAgoFirst(2), status: 'active', createdBy: 'u5', createdAt: mAgoDay(3, 20) + 'T09:00:00.000Z' },
+  { id: 'fas4', name: 'HP LaserJet Pro fleet', assetType: 'Office equipment', purchaseDate: mAgoDay(4, 15), purchaseCost: 1850000, salvageValue: 180000, method: 'straight_line', usefulLifeMonths: 24, assetAccountId: 'fa-1510', accumDepAccountId: 'fa-1520', depExpenseAccountId: 'fa-5080', bankAccountId: 'fa-1010', postedThrough: mAgoFirst(1), status: 'disposed', disposedOn: mAgoDay(1, 14), disposalProceeds: 420000, disposalJournalId: 'je-fa-dsp1', createdBy: 'u5', createdAt: mAgoDay(4, 15) + 'T09:00:00.000Z' },
+];
+
+const seedCharge = (a: FixedAsset, nbv: number) => {
+  const room = nbv - a.salvageValue;
+  if (room <= 0) return 0;
+  const monthly = a.method === 'straight_line'
+    ? Math.round(((a.purchaseCost - a.salvageValue) / (a.usefulLifeMonths ?? 1)) * 100) / 100
+    : Math.round(nbv * (a.reducingRate ?? 0) / 100 / 12 * 100) / 100;
+  return Math.min(monthly, room);
+};
+
+(() => {
+  let seq = 0;
+  MOCK_FIXED_ASSETS.forEach(a => {
+    let nbv = a.purchaseCost;
+    for (let m = a.purchaseDate.slice(0, 7) + '-01'; a.postedThrough && m <= a.postedThrough; m = nextMonthOf(m)) {
+      const c = seedCharge(a, nbv);
+      if (c <= 0) break;
+      seq++;
+      const id = `je-fa-${seq}`;
+      MOCK_FIN_JOURNAL_ENTRIES.push(je(id, `DEP-${a.id}-${m.slice(0, 7).replace('-', '')}`, 'depreciation', monthEndOf(m), 'published', { sourceId: a.id, ref: `Depreciation — ${a.name}`, notes: a.method === 'straight_line' ? `Straight line over ${a.usefulLifeMonths} months` : `Reducing balance at ${a.reducingRate}% per annum`, systemLocked: true }));
+      MOCK_FIN_JOURNAL_LINES.push(
+        jl(`jl-fa-${seq}a`, id, a.depExpenseAccountId, c, 0, `Depreciation — ${a.name}`, undefined, a.siteId),
+        jl(`jl-fa-${seq}b`, id, a.accumDepAccountId, 0, c, `Accumulated depreciation — ${a.name}`, undefined, a.siteId));
+      nbv -= c;
+    }
+    if (a.status === 'disposed' && a.disposedOn) {
+      const accum = a.purchaseCost - nbv;
+      const proceeds = a.disposalProceeds ?? 0;
+      const id = a.disposalJournalId ?? 'je-fa-dsp';
+      MOCK_FIN_JOURNAL_ENTRIES.push(je(id, `DSP-${a.id}-${a.disposedOn.replaceAll('-', '')}`, 'depreciation', a.disposedOn, 'published', { sourceId: a.id, ref: `Disposal — ${a.name}`, notes: 'Asset derecognised; accumulated depreciation released, proceeds banked', systemLocked: true }));
+      const dspLines: FinJournalLine[] = [
+        jl('jl-fa-d1', id, a.accumDepAccountId, accum, 0, 'Accumulated depreciation released', undefined, a.siteId),
+        jl('jl-fa-d4', id, a.assetAccountId, 0, a.purchaseCost, 'Asset cost derecognised', undefined, a.siteId),
+      ];
+      if (proceeds > 0) dspLines.push(jl('jl-fa-d2', id, a.bankAccountId, proceeds, 0, 'Disposal proceeds', undefined, a.siteId));
+      if (nbv - proceeds > 0) dspLines.push(jl('jl-fa-d3', id, 'fa-6930', nbv - proceeds, 0, `Loss on disposal of ${a.name}`, undefined, a.siteId));
+      if (proceeds - nbv > 0) dspLines.push(jl('jl-fa-d5', id, 'fa-6930', 0, proceeds - nbv, `Gain on disposal of ${a.name}`, undefined, a.siteId));
+      MOCK_FIN_JOURNAL_LINES.push(...dspLines);
+    }
+  });
+})();
 
 const doc = (id: string, kind: FinDocKind, no: string, date: string, status: FinDocStatus, total: number, paid: number, extra: Partial<FinDocument> = {}): FinDocument =>
   ({ id, kind, no, date, status, total, paid, payload: {}, createdBy: 'u5', createdAt: `${date}T09:00:00.000Z`, ...extra });
