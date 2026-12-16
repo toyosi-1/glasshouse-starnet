@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { Building2, FileBarChart, Plus, RefreshCw } from 'lucide-react';
+import { Building2, Download, FileBarChart, Plus, RefreshCw, Upload } from 'lucide-react';
 import { useStore, reportSaveError } from '../../store/useStore';
-import { fetchFixedAssets, createFixedAsset, runDepreciation, disposeFixedAsset, assetNbvAt, type FixedAsset, type NewFixedAsset } from '../../lib/fixedAssets';
+import { fetchFixedAssets, createFixedAsset, postAssetOpening, runDepreciation, disposeFixedAsset, assetNbvAt, parseAssetImport, ASSET_IMPORT_TEMPLATE_HEADERS, ASSET_IMPORT_TEMPLATE_ROWS, type FixedAsset, type NewFixedAsset, type AssetImportRow } from '../../lib/fixedAssets';
+import { readFinanceImportFile } from '../../lib/financeWorkbook';
 import AppOverlay from '../../components/shared/AppOverlay';
 import { SearchableSelect } from '../../components/shared/SearchableSelect';
 import { formatCurrency, formatDate } from '../../utils/helpers';
@@ -32,6 +33,8 @@ export default function FixedAssets() {
   const [success, setSuccess] = useState('');
   const [form, setForm] = useState<NewFixedAsset | null>(null);
   const [dispose, setDispose] = useState<{ asset: FixedAsset; date: string; proceeds: string; bankAccountId: string } | null>(null);
+  const [importing, setImporting] = useState<{ file: File | null; missing: string[]; rows: AssetImportRow[]; offsetAccountId: string; running: boolean; done: { ok: number; failed: { line: number; error: string }[] } | null } | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState('');
 
   const canManage = currentUser?.role === 'finance' || currentUser?.role === 'admin';
@@ -52,6 +55,41 @@ export default function FixedAssets() {
   const fixedAccounts = finAccounts.filter(a => a.type === 'Fixed Asset');
   const expenseAccounts = finAccounts.filter(a => ['Expense', 'Other Expense', 'Cost of Goods Sold'].includes(a.type));
   const bankAccounts = finAccounts.filter(a => ['Cash', 'Bank'].includes(a.type));
+  const equityAccounts = finAccounts.filter(a => a.type === 'Equity');
+  const defaultOffset = (equityAccounts.find(a => a.code === '3000') ?? equityAccounts[0])?.id ?? '';
+
+  const downloadTemplate = () => {
+    const csv = '\uFEFF' + [ASSET_IMPORT_TEMPLATE_HEADERS.join(','), ...ASSET_IMPORT_TEMPLATE_ROWS.map(r => r.join(','))].join('\r\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+    a.download = 'fixed-asset-import-template.csv'; a.click(); URL.revokeObjectURL(a.href);
+  };
+
+  const openImport = async (file: File) => {
+    setBusy('parse'); setError('');
+    try {
+      const { headers, rows } = await readFinanceImportFile(file);
+      const parsed = parseAssetImport(headers, rows, finAccounts, sites);
+      setImporting({ file, missing: parsed.missing, rows: parsed.rows, offsetAccountId: defaultOffset, running: false, done: null });
+    } catch (err) { setError(err instanceof Error ? err.message : 'The file could not be read'); }
+    finally { setBusy(''); if (fileRef.current) fileRef.current.value = ''; }
+  };
+
+  const runImport = async () => {
+    if (!importing) return;
+    setImporting({ ...importing, running: true });
+    const valid = importing.rows.filter(r => !r.errors.length);
+    let ok = 0; const failed: { line: number; error: string }[] = [];
+    for (const r of valid) {
+      try {
+        const id = await createFixedAsset(r.asset);
+        if (r.openingAccum > 0 || r.depThrough) await postAssetOpening(id, r.openingAccum, r.depThrough, importing.offsetAccountId || defaultOffset);
+        ok++;
+      } catch (err) { failed.push({ line: r.line, error: err instanceof Error ? err.message : 'Failed' }); }
+    }
+    setImporting(prev => prev && { ...prev, running: false, done: { ok, failed } });
+    await load();
+  };
 
   const submit = async (e: FormEvent) => {
     e.preventDefault(); if (!form) return;
@@ -104,6 +142,8 @@ export default function FixedAssets() {
         <div className="flex gap-2 flex-wrap">
           <Link to="/finance/ledger/assets/schedule" className="btn-secondary text-xs"><FileBarChart size={12} />Asset schedule report</Link>
           {canManage && <button className="btn-secondary text-xs" disabled={busy === 'run'} onClick={() => void postNow()}><RefreshCw size={12} />{busy === 'run' ? 'Posting…' : 'Post depreciation now'}</button>}
+          {canManage && <button className="btn-secondary text-xs" disabled={busy === 'parse'} onClick={() => fileRef.current?.click()}><Upload size={12} />{busy === 'parse' ? 'Reading…' : 'Import assets'}</button>}
+          <input ref={fileRef} type="file" accept=".csv,.xlsx" className="hidden" onChange={e => { const f = e.target.files?.[0]; if (f) void openImport(f); }} />
           {canManage && <button className="btn-primary text-xs" onClick={() => setForm(blankForm(finAccounts))}><Plus size={12} />New asset</button>}
         </div>
       </div>
@@ -177,6 +217,67 @@ export default function FixedAssets() {
               <button className="btn-primary" disabled={busy === 'form'}>{busy === 'form' ? 'Saving…' : 'Register asset'}</button>
             </div>
           </form>
+        </AppOverlay>
+      )}
+
+      {importing && (
+        <AppOverlay aria-label="Import fixed assets" className="bg-black/40 p-4 flex items-center justify-center">
+          <div className="card p-6 w-full max-w-4xl max-h-[90vh] overflow-auto space-y-4">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 className="font-bold text-lg">Import fixed assets — {importing.file?.name}</h2>
+                <p className="text-xs text-slate-500">Each valid row registers an asset. "Accumulated depreciation b/f" posts an opening journal (DR offset / CR accumulated depreciation — not a P&L charge) and "Depreciation through" tells the monthly runner where to continue from.</p>
+              </div>
+              <button className="btn-secondary text-xs whitespace-nowrap" onClick={downloadTemplate}><Download size={12} />Template CSV</button>
+            </div>
+
+            {importing.missing.length > 0 && <div role="alert" className="text-sm text-red-700 bg-red-50 border border-red-200 rounded p-3">Missing required columns: <strong>{importing.missing.join(', ')}</strong>. Expected headers: {ASSET_IMPORT_TEMPLATE_HEADERS.join(', ')}.</div>}
+
+            {importing.rows.length > 0 && (
+              <>
+                {importing.rows.some(r => r.openingAccum > 0) && (
+                  <label className="block text-sm">Opening-balance offset account (usually retained earnings)
+                    <SearchableSelect required className="input mt-1" value={importing.offsetAccountId} onChange={e => setImporting({ ...importing, offsetAccountId: e.target.value })}>
+                      <option value="">Choose…</option>{equityAccounts.map(a => <option key={a.id} value={a.id}>{a.code} · {a.name}</option>)}
+                    </SearchableSelect>
+                  </label>
+                )}
+                <div className="tbl-wrap" role="region" aria-label="Import preview"><table className="w-full text-xs min-w-[720px]">
+                  <thead><tr className="text-left text-slate-500 uppercase tracking-wide"><th className="p-2">Row</th><th className="p-2">Name</th><th className="p-2">Purchased</th><th className="p-2 text-right">Cost</th><th className="p-2">Method</th><th className="p-2 text-right">B/F dep.</th><th className="p-2">Through</th><th className="p-2">Status</th></tr></thead>
+                  <tbody>
+                    {importing.rows.slice(0, 200).map(r => (
+                      <tr key={r.line} className="border-t border-slate-100">
+                        <td className="p-2 text-slate-400">{r.line}</td>
+                        <td className="p-2 font-semibold">{r.asset.name || '—'}</td>
+                        <td className="p-2 whitespace-nowrap">{r.asset.purchaseDate}</td>
+                        <td className="p-2 text-right whitespace-nowrap">{r.asset.purchaseCost ? formatCurrency(r.asset.purchaseCost) : '—'}</td>
+                        <td className="p-2 whitespace-nowrap">{r.asset.method === 'straight_line' ? `SL ${r.asset.usefulLifeMonths ?? '?'}m` : `RB ${r.asset.reducingRate ?? '?'}%`}</td>
+                        <td className="p-2 text-right whitespace-nowrap">{r.openingAccum ? formatCurrency(r.openingAccum) : '—'}</td>
+                        <td className="p-2 whitespace-nowrap">{r.depThrough?.slice(0, 7) ?? '—'}</td>
+                        <td className="p-2">{r.errors.length ? <span className="badge bg-red-100 text-red-700" title={r.errors.join(' · ')}>{r.errors.length} error(s)</span> : <span className="badge bg-emerald-100 text-emerald-700">Ready</span>}
+                          {r.errors.length > 0 && <p className="text-red-600 mt-1 max-w-xs">{r.errors.join(' · ')}</p>}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table></div>
+                {importing.rows.length > 200 && <p className="text-xs text-slate-500">Showing the first 200 of {importing.rows.length} rows.</p>}
+              </>
+            )}
+
+            {importing.done && (
+              <div role="status" className={`text-sm rounded border p-3 ${importing.done.failed.length ? 'border-amber-200 bg-amber-50' : 'border-emerald-200 bg-emerald-50'}`}>
+                {importing.done.ok} asset(s) imported{importing.done.failed.length ? `, ${importing.done.failed.length} failed` : ''}.
+                {importing.done.failed.slice(0, 10).map(f => <p key={f.line} className="text-red-700 mt-1">Row {f.line}: {f.error}</p>)}
+              </div>
+            )}
+
+            <div className="flex gap-2 justify-end pt-1">
+              <button className="btn-secondary" onClick={() => setImporting(null)}>{importing.done ? 'Close' : 'Cancel'}</button>
+              {!importing.done && <button className="btn-primary" disabled={importing.running || !!importing.missing.length || !importing.rows.some(r => !r.errors.length) || (importing.rows.some(r => r.openingAccum > 0) && !importing.offsetAccountId)} onClick={() => void runImport()}>
+                {importing.running ? 'Importing…' : `Import ${importing.rows.filter(r => !r.errors.length).length} asset(s)`}
+              </button>}
+            </div>
+          </div>
         </AppOverlay>
       )}
 

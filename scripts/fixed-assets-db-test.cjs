@@ -156,6 +156,27 @@ const { PGlite } = require('@electric-sql/pglite');
   await denied(`update fin_fixed_assets set name='x' where id='${van}'`);
   await denied(`select public.fin_dispose_fixed_asset($1,'2026-06-21',1,'acc_1100')`, [van]);
 
+  // Opening position for imported assets
+  await db.query(`select public.fin_create_fixed_asset('{"name":"Lift motor","purchaseDate":"2024-06-01","purchaseCost":9000000,"salvageValue":900000,"method":"straight_line","usefulLifeMonths":60,"assetAccountId":"acc_1500","accumDepAccountId":"acc_1510","depExpenseAccountId":"acc_6070","bankAccountId":"acc_1100"}')`);
+  const lift = (await rows(`select id from fin_fixed_assets where name='Lift motor'`))[0].id;
+  await actor(supId);
+  await denied(`select public.fin_import_asset_opening('${lift}', 2700000, '2026-05-01', 'acc_3000')`);
+  await db.exec(`insert into fin_accounts(id,code,name,type) values('acc_3000','3000','Retained earnings','Equity')`);
+  await actor(finId);
+  await denied(`select public.fin_import_asset_opening('${lift}', 2700000, '2999-01-01', 'acc_3000')`);   // future month
+  await denied(`select public.fin_import_asset_opening('${lift}', 2700000, '2026-05-01', 'acc_missing')`); // bad offset
+  await db.query(`select public.fin_import_asset_opening('${lift}', 2700000, '2026-05-01', 'acc_3000')`);
+  const fao = await rows(`select e.no, e.system_locked, l.account_id, l.debit, l.credit from fin_journal_entries e join fin_journal_lines l on l.entry_id=e.id where e.source_id=$1 and e.no like 'FAO-%'`, [lift]);
+  check(fao.length === 2 && fao.every(l => l.system_locked) && fao.every(l => l.no.startsWith('FAO-')), 'Opening journal is a locked FAO entry');
+  check(Number(fao.find(l => l.account_id === 'acc_3000').debit) === 2700000 && Number(fao.find(l => l.account_id === 'acc_1510').credit) === 2700000, 'Opening journal: DR retained earnings / CR accumulated depreciation');
+  check((await rows(`select posted_through::text p from fin_fixed_assets where id=$1`, [lift]))[0].p === '2026-05-01', 'posted_through set to the depreciation-through month');
+  check(Number((await rows(`select public.fin_asset_accum_dep($1) a`, [lift]))[0].a) === 2700000, 'Accumulated depreciation picks up the opening position');
+  await denied(`select public.fin_import_asset_opening('${lift}', 1, '2026-05-01', 'acc_3000')`);   // already posted
+  // Next run continues from June, charging off the B/F NBV
+  r = (await rows(`select public.fin_run_asset_depreciation('2026-06-01') as r`))[0].r;
+  const liftJun = await rows(`select l.debit from fin_journal_lines l join fin_journal_entries e on e.id=l.entry_id where e.source_id=$1 and l.account_id='acc_6070' order by e.date`, [lift]);
+  check(liftJun.length === 1 && Number(liftJun[0].debit) === 135000, `Lift posts only June at (9M-0.9M)/60 = N135,000 (got ${JSON.stringify(liftJun)})`);
+
   // Invalid input and RLS surface
   await denied(`select public.fin_create_fixed_asset('{"name":"Bad","purchaseDate":"2026-01-01","purchaseCost":100,"method":"straight_line","usefulLifeMonths":12,"assetAccountId":"acc_1500","accumDepAccountId":"acc_1510","depExpenseAccountId":"acc_6070","salvageValue":200}')`);
   check((await rows(`select count(*)::int n from fin_activity where action like 'Depreciation run%'`))[0].n >= 2, 'Runs logged to fin_activity');

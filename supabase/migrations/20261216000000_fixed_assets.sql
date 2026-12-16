@@ -267,6 +267,46 @@ end $$;
 revoke all on function public.reclassify_fin_lines(text,text) from public;
 grant execute on function public.reclassify_fin_lines(text,text) to authenticated;
 
+-- Opening position for imported assets: books accumulated depreciation brought
+-- forward (DR offset account / CR accumulated depreciation — never a P&L charge)
+-- and sets posted_through so the monthly runner continues from the next month.
+create or replace function public.fin_import_asset_opening(p_asset_id text, p_amount numeric, p_through date, p_offset_account_id text)
+returns text language plpgsql security definer set search_path = '' as $$
+declare
+  a public.fin_fixed_assets%rowtype; actor text; e_id text;
+begin
+  perform public.fin_require_role();
+  select * into a from public.fin_fixed_assets where id = p_asset_id for update;
+  if not found then raise exception 'Asset not found'; end if;
+  if a.status = 'disposed' then raise exception 'Disposed assets cannot take an opening position'; end if;
+  if a.posted_through is not null or exists(select 1 from public.fin_journal_entries where source='depreciation' and source_id=a.id) then
+    raise exception 'Opening position can only be set before any depreciation has posted';
+  end if;
+  if p_through is not null and p_through >= date_trunc('month', current_date)::date then
+    raise exception 'Depreciation-through month must be before the current month';
+  end if;
+  select name into actor from public.profiles where id = public.current_profile_id();
+  e_id := 'je_' || gen_random_uuid()::text;
+  if coalesce(p_amount,0) > 0 then
+    if not exists(select 1 from public.fin_accounts where id = p_offset_account_id) then raise exception 'Choose an offset account for the opening balance'; end if;
+    insert into public.fin_journal_entries(id,no,source,source_id,date,ref,notes,status,created_by,system_locked)
+    values(e_id, 'FAO-' || a.id || '-' || to_char(current_date,'YYYYMM'), 'depreciation', a.id, current_date,
+           'Opening accumulated depreciation — ' || a.name, 'Register import: brought-forward position, not a period charge',
+           'published', coalesce(actor,'Finance'), true);
+    insert into public.fin_journal_lines(entry_id,account_id,debit,credit,memo,site_id) values
+      (e_id, p_offset_account_id, p_amount, 0, 'Opening accumulated depreciation — ' || a.name, a.site_id),
+      (e_id, a.accum_dep_account_id, 0, p_amount, 'Accumulated depreciation brought forward — ' || a.name, a.site_id);
+  end if;
+  if p_through is not null then
+    perform set_config('app.fin_asset_write', 'on', true);
+    update public.fin_fixed_assets set posted_through = date_trunc('month', p_through)::date where id = a.id;
+  end if;
+  insert into public.fin_activity(actor,action,ref) values(coalesce(actor,'Finance'),'Imported opening position for fixed asset ' || a.name, a.id);
+  return e_id;
+end $$;
+revoke all on function public.fin_import_asset_opening(text,numeric,date,text) from public;
+grant execute on function public.fin_import_asset_opening(text,numeric,date,text) to authenticated;
+
 -- Monthly posting job (00:15 on the 1st — posts the month just closed).
 -- Skipped silently where pg_cron is not enabled on the project.
 do $$
